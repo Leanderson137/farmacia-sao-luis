@@ -1,0 +1,419 @@
+/* Componentes compartilhados do painel. Tokens em index.css. */
+
+/* ---- Cabeçalho da página ---- */
+.admin-page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 22px;
+}
+.admin-page-header h1 {
+  font-size: 34px;
+  font-weight: 780;
+  font-stretch: 122%;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin: 0;
+}
+.admin-page-header p {
+  margin: 4px 0 0;
+  color: rgba(28, 27, 24, 0.74);
+  font-size: 14px;
+  max-width: 64ch;
+}
+.admin-page-header-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ---- Superfícies ---- */
+.admin-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+.admin-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.admin-card-header h2 {
+  font-size: 15.5px;
+  font-weight: 680;
+  margin: 0;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.admin-card-body { padding: 18px; }
+.admin-card-body.flush { padding: 0; }
+
+/* ---- Indicadores: uma faixa com divisões, não cartões soltos ---- */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 22px;
+  overflow: hidden;
+}
+.stat-card {
+  padding: 14px 18px;
+  border-right: 1px solid var(--line-soft);
+  min-width: 0;
+}
+.stat-card:last-child { border-right: 0; }
+.stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stat-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+.stat-value {
+  font-size: 23px;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.stat-hint {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.stat-icon { color: var(--faint); display: inline-flex; }
+.stat-card.tone-red .stat-value { color: var(--danger); }
+.stat-card.tone-yellow .stat-value { color: var(--warning); }
+.stat-card.tone-green .stat-value { color: var(--positive); }
+
+/* ---- Selos ---- */
+.ui-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.ui-badge.tone-green { background: var(--blue-wash); color: var(--blue-strong); }
+.ui-badge.tone-red { background: var(--danger-wash); color: var(--danger); }
+.ui-badge.tone-yellow,
+.ui-badge.tone-orange { background: var(--sun-wash); color: #6b4a00; border-color: var(--sun-line); }
+.ui-badge.tone-blue { background: var(--blue-wash); color: var(--blue); }
+.ui-badge.tone-purple { background: var(--blue-wash); color: var(--blue-strong); }
+.ui-badge.tone-gray { background: var(--paper); color: var(--muted); border-color: var(--line); }
+
+/* ---- Abas ---- */
+.ui-tabs {
+  display: flex;
+  gap: 24px;
+  border-bottom: 1px solid rgba(28, 27, 24, 0.16);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+.ui-tabs button {
+  border: none;
+  background: none;
+  padding: 10px 0;
+  font-size: 14.5px;
+  font-weight: 500;
+  color: rgba(28, 27, 24, 0.68);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ui-tabs button:hover { color: var(--ink); }
+.ui-tabs button.active {
+  color: var(--ink);
+  font-weight: 650;
+  border-bottom: 3px solid var(--detail);
+  padding-bottom: 9px;
+}
+.ui-tab-count {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* ---- Estados ---- */
+.ui-empty,
+.ui-loading {
+  color: rgba(28, 27, 24, 0.7);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 40px 16px;
+  font-size: 14px;
+}
+.admin-card .ui-empty, .admin-card .ui-loading { color: var(--muted); }
+.ui-loading { flex-direction: row; }
+.ui-empty svg { color: var(--faint); }
+
+/* ---- Campos ---- */
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  width: 100%;
+}
+.ui-field-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.ui-field-hint {
+  color: var(--muted);
+  font-size: 12px;
+}
+.ui-filter-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.ui-filter-bar .ui-field {
+  width: auto;
+  min-width: 150px;
+  margin-bottom: 0;
+}
+
+/* ---- Tabelas ---- */
+.ui-table {
+  --bs-table-bg: transparent;
+}
+.ui-table thead th {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  padding: 10px 14px;
+}
+.ui-table tbody td {
+  font-size: 14px;
+  padding: 11px 14px;
+  border-color: var(--line-soft);
+  color: var(--ink);
+}
+.ui-table tbody tr:last-child td { border-bottom: 0; }
+.ui-table tbody tr.clickable { cursor: pointer; }
+.ui-table tbody tr.clickable:hover td { background: var(--sun-wash); }
+.ui-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ui-table tfoot td {
+  font-weight: 600;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+.ui-table .muted { color: var(--muted); font-size: 13px; }
+.fw-medium { font-weight: 500; }
+
+/* ---- Janela ---- */
+.ui-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 27, 24, 0.4);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px;
+  z-index: 1050;
+  overflow-y: auto;
+}
+.ui-modal {
+  background: var(--surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 560px;
+}
+.ui-modal.size-sm { max-width: 420px; }
+.ui-modal.size-lg { max-width: 840px; }
+.ui-modal.size-xl { max-width: 1120px; }
+.ui-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px 0;
+}
+.ui-modal-header h3 {
+  font-size: 19px;
+  font-weight: 720;
+  font-stretch: 115%;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.ui-modal-body { padding: 18px 22px; }
+.ui-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--line-soft);
+}
+.ui-icon-button {
+  border: none;
+  background: none;
+  color: var(--muted);
+  padding: 6px;
+  border-radius: var(--radius);
+  display: inline-flex;
+}
+.ui-icon-button:hover { background: var(--paper); color: var(--ink); }
+
+/* ---- Formulários em grade ---- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0 14px;
+}
+.form-grid .span-2 { grid-column: span 2; }
+.form-grid .span-all { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .form-grid .span-2 { grid-column: auto; }
+}
+
+/* ---- Gráfico de barras simples ---- */
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 160px;
+  padding-top: 8px;
+}
+.bar-chart .bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+  justify-content: flex-end;
+  min-width: 0;
+}
+.bar-chart .bar {
+  width: 100%;
+  max-width: 28px;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+  min-height: 2px;
+}
+.bar-chart .bar-label {
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+
+/* ---- Avisos em linha ---- */
+.callout {
+  border-radius: var(--radius);
+  padding: 11px 14px;
+  font-size: 13.5px;
+  margin-bottom: 16px;
+  border-left: 3px solid;
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.callout.info { border-color: var(--line); background: var(--paper); }
+.callout.warning { border-color: var(--sun-deep); background: var(--sun-wash); }
+.callout.danger { border-color: var(--danger); background: var(--danger-wash); }
+
+.section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.section-bar p {
+  margin: 0;
+  color: rgba(28, 27, 24, 0.74);
+  font-size: 14px;
+  max-width: 70ch;
+}
+
+/* Item encontrado na tabela ANVISA/CMED */
+.catalog-hint {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 11px 14px;
+  margin-bottom: 14px;
+  border-radius: var(--radius);
+  background: var(--sun-wash);
+  border: 1px solid var(--sun-line);
+  font-size: 13.5px;
+}
+.catalog-hint-meta { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+.catalog-hint-warning { color: #6b4a00; font-size: 12.5px; margin-top: 4px; }
+.over-ceiling { color: var(--danger); font-size: 11.5px; white-space: nowrap; }
+
+/* Busca de produto com lista suspensa */
+.product-picker { position: relative; }
+.product-picker-list {
+  position: fixed;
+  z-index: 1100;
+  max-height: 280px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg);
+}
+.product-picker-list button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  text-align: left;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.product-picker-list button small { color: var(--muted); font-size: 12px; }
+.product-picker-list button.active,
+.product-picker-list button:hover { background: var(--sun-wash); }

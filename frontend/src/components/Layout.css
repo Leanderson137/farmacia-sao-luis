@@ -1,0 +1,239 @@
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--page);
+}
+
+/* A barra lateral é o campo de navegação (--nav) */
+.app-rail {
+  width: var(--rail-width);
+  min-width: var(--rail-width);
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 14px 18px;
+  background: var(--nav);
+  color: var(--nav-text);
+}
+
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 8px 28px;
+}
+
+.rail-brand-name {
+  display: flex;
+  flex-direction: column;
+  font-size: 19px;
+  font-weight: 800;
+  font-stretch: 118%;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+
+.rail-brand-name small {
+  font-size: 12px;
+  font-weight: 500;
+  font-stretch: 100%;
+  letter-spacing: 0.01em;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.rail-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+.rail-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rail-group + .rail-group {
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.rail-link {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 10px;
+  border-radius: var(--radius);
+  font-size: 14.5px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.86);
+  text-decoration: none;
+}
+
+.rail-link svg {
+  color: rgba(255, 255, 255, 0.62);
+  flex-shrink: 0;
+}
+
+.rail-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+.rail-link:hover svg {
+  color: #fff;
+}
+
+/* Tela atual: pílula branca, a mesma cor do fundo, com o ícone em vermelho; a navegação é azul */
+.rail-link.active {
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 650;
+}
+
+.rail-link.active svg {
+  color: var(--detail);
+}
+
+.rail-link:focus-visible {
+  outline-color: var(--sun);
+}
+
+.rail-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  padding-top: 12px;
+}
+
+.app-main {
+  flex: 1;
+  min-width: 0;
+  padding: 30px 40px 48px;
+}
+
+/* Botão de recolher/abrir o menu */
+.rail-toggle {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.rail-toggle:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.rail-toggle:focus-visible {
+  outline: 2px solid var(--sun);
+  outline-offset: 1px;
+}
+
+.app-rail {
+  transition: width 0.18s ease, min-width 0.18s ease;
+}
+
+/* Menu recolhido: só os ícones, com o nome ao passar o mouse (telas largas) */
+@media (min-width: 961px) {
+  .rail-collapsed .app-rail {
+    width: 76px;
+    min-width: 76px;
+    padding-inline: 12px;
+  }
+
+  .rail-collapsed .rail-brand {
+    flex-direction: column;
+    gap: 14px;
+    padding: 0 0 24px;
+  }
+
+  .rail-collapsed .rail-brand-name,
+  .rail-collapsed .rail-label {
+    display: none;
+  }
+
+  .rail-collapsed .rail-toggle {
+    margin-left: 0;
+  }
+
+  .rail-collapsed .rail-link {
+    justify-content: center;
+    padding: 11px 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-rail {
+    transition: none;
+  }
+}
+
+@media (max-width: 960px) {
+  .app-shell {
+    flex-direction: column;
+  }
+
+  .app-rail {
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    position: static;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    overflow-x: auto;
+  }
+
+  .rail-brand-name {
+    display: none;
+  }
+
+  .rail-brand {
+    padding: 0;
+  }
+
+  .rail-toggle {
+    display: none;
+  }
+
+  .rail-nav,
+  .rail-group,
+  .rail-footer {
+    flex-direction: row;
+    gap: 2px;
+    border: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .rail-group + .rail-group {
+    padding-top: 0;
+    border-top: 0;
+  }
+
+  .rail-link {
+    white-space: nowrap;
+  }
+
+  .app-main {
+    padding: 20px 16px 40px;
+  }
+}
+
+/* Logotipo: círculo branco com as letras FSL */
+.brand-logo {
+  flex-shrink: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+}

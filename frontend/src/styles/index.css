@@ -1,0 +1,266 @@
+/*
+ * Farmácia São Luís — sistema visual
+ *
+ * As três cores primárias de um letreiro de farmácia de bairro:
+ *   azul     — a navegação (barra lateral);
+ *   amarelo  — o que está selecionado e o logotipo;
+ *   vermelho — detalhes: aba ativa, filtros, links, gráficos e a ação principal de cada tela;
+ *   azul     — detalhes: total da venda, foco dos campos, valores positivos e etiquetas.
+ * O fundo é branco quente; o conteúdo fica em cartões brancos com borda e sombra leve.
+ * Para trocar os papéis, mude --nav, --nav-text e --detail abaixo.
+ * Sobre o amarelo, o conteúdo fica em cartões brancos quentes, com sombra baixa e cantos de 14px.
+ * Tipografia: Archivo, com a largura expandida nos títulos e nos valores grandes.
+ */
+:root {
+  --sun: #f5c400;
+  --sun-deep: #d9a800;
+  --sun-wash: #fff5cc;
+  --sun-line: #f2df98;
+  --red: #b3141c;
+  --red-strong: #8c0f15;
+  --red-wash: #fcebeb;
+  --red-line: #f2c6c7;
+  --blue: #2f3397;
+  --blue-strong: #23276f;
+  --blue-wash: #eeeffa;
+  --blue-line: #c9cbec;
+
+  --ink: #1c1b18;
+  --ink-soft: #3f3c35;
+  --muted: #5c574b;
+  --faint: #9a937f;
+  /* Fundo das telas */
+  --page: #faf9f6;
+  /* Áreas internas dos cartões */
+  --paper: #fbf7ea;
+  --surface: #ffffff;
+  --line: #ebe4cf;
+  --line-soft: #f4efe0;
+
+  /* Papéis: troque aqui para mudar a cor da navegação e dos detalhes */
+  --nav: var(--blue);
+  --nav-text: #fff;
+  --detail: var(--red);
+  --detail-strong: var(--red-strong);
+  --accent: var(--detail);
+  --action: var(--red);
+  --action-strong: var(--red-strong);
+  --danger: var(--red);
+  --danger-wash: var(--red-wash);
+  --warning: #96650a;
+  --positive: var(--blue);
+
+  --radius: 7px;
+  --radius-lg: 14px;
+  --rail-width: 236px;
+  --font: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Sombras */
+  --shadow-card: 0 1px 2px rgba(28, 27, 24, 0.05), 0 10px 28px -18px rgba(28, 27, 24, 0.22);
+  --shadow-lg: 0 24px 60px rgba(28, 27, 24, 0.18);
+
+  /* Bootstrap */
+  --bs-body-font-family: var(--font);
+  --bs-body-color: var(--ink);
+  --bs-body-bg: var(--page);
+  --bs-border-color: var(--line);
+  --bs-border-radius: var(--radius);
+  --bs-border-radius-sm: 4px;
+  --bs-border-radius-lg: var(--radius-lg);
+  --bs-primary: #b3141c;
+  --bs-primary-rgb: 179, 20, 28;
+  --bs-link-color: var(--detail);
+  --bs-link-color-rgb: 179, 20, 28;
+  --bs-link-hover-color: var(--detail-strong);
+  --bs-secondary-color: var(--muted);
+  --bs-danger-rgb: 179, 20, 28;
+  --bs-success-rgb: 47, 51, 151;
+  --bs-focus-ring-color: rgba(47, 51, 151, 0.25);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--page);
+  font-size: 14.5px;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Títulos e valores grandes usam a largura expandida da Archivo */
+h1, h2, h3 {
+  font-stretch: 115%;
+  letter-spacing: -0.01em;
+}
+
+.num, .money, td.num, th.num {
+  font-variant-numeric: tabular-nums;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+a {
+  color: var(--detail);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---- Bootstrap: botões ---- */
+.btn {
+  --bs-btn-font-weight: 600;
+  --bs-btn-font-size: 14px;
+  --bs-btn-padding-y: 7px;
+  --bs-btn-padding-x: 14px;
+  --bs-btn-border-radius: var(--radius);
+  --bs-btn-focus-box-shadow: 0 0 0 3px rgba(47, 51, 151, 0.25);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.btn-sm {
+  --bs-btn-font-size: 13px;
+  --bs-btn-padding-y: 4px;
+  --bs-btn-padding-x: 10px;
+}
+.btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-bg: var(--action);
+  --bs-btn-border-color: var(--action);
+  --bs-btn-hover-color: #fff;
+  --bs-btn-hover-bg: var(--action-strong);
+  --bs-btn-hover-border-color: var(--action-strong);
+  --bs-btn-active-bg: var(--action-strong);
+  --bs-btn-active-border-color: var(--action-strong);
+  --bs-btn-disabled-color: #fff;
+  --bs-btn-disabled-bg: #d98a8e;
+  --bs-btn-disabled-border-color: #d98a8e;
+}
+.btn-outline-primary,
+.btn-outline-secondary {
+  --bs-btn-color: var(--ink);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-bg: var(--surface);
+  --bs-btn-hover-color: var(--ink);
+  --bs-btn-hover-bg: var(--paper);
+  --bs-btn-hover-border-color: #d6cfbd;
+  --bs-btn-active-color: var(--ink);
+  --bs-btn-active-bg: var(--sun-wash);
+  --bs-btn-active-border-color: var(--sun-line);
+  --bs-btn-disabled-color: var(--faint);
+  --bs-btn-disabled-border-color: var(--line);
+}
+.btn-outline-danger {
+  --bs-btn-color: var(--danger);
+  --bs-btn-border-color: var(--line);
+  --bs-btn-bg: var(--surface);
+  --bs-btn-hover-color: var(--danger);
+  --bs-btn-hover-bg: var(--danger-wash);
+  --bs-btn-hover-border-color: var(--red-line);
+  --bs-btn-active-bg: var(--danger-wash);
+  --bs-btn-active-color: var(--danger);
+}
+.btn-danger {
+  --bs-btn-bg: var(--danger);
+  --bs-btn-border-color: var(--danger);
+  --bs-btn-hover-bg: var(--red-strong);
+  --bs-btn-hover-border-color: var(--red-strong);
+}
+
+/* ---- Bootstrap: formulários ---- */
+.form-control,
+.form-select {
+  border-color: var(--line);
+  border-radius: var(--radius);
+  font-size: 14px;
+  padding: 7px 11px;
+  color: var(--ink);
+  background-color: var(--surface);
+}
+.form-control-sm,
+.form-select-sm {
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: var(--blue);
+  box-shadow: 0 0 0 3px rgba(47, 51, 151, 0.15);
+}
+.form-control::placeholder {
+  color: var(--faint);
+}
+.form-check-input:checked {
+  background-color: var(--blue);
+  border-color: var(--blue);
+}
+.form-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+}
+
+/* ---- Bootstrap: avisos ---- */
+.alert {
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+.alert-danger {
+  --bs-alert-bg: var(--danger-wash);
+  --bs-alert-border-color: var(--red-line);
+  --bs-alert-color: var(--red-strong);
+}
+.alert-success {
+  --bs-alert-bg: var(--blue-wash);
+  --bs-alert-border-color: var(--blue-line);
+  --bs-alert-color: var(--blue-strong);
+}
+.text-success { color: var(--positive) !important; }
+.text-danger { color: var(--danger) !important; }
+.text-secondary { color: var(--muted) !important; }
+
+.filter-chip {
+  padding: 6px 13px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--ink-soft);
+}
+.filter-chip:hover { background: var(--surface); }
+.filter-chip.active {
+  background: var(--detail);
+  border-color: var(--detail);
+  color: #fff;
+}

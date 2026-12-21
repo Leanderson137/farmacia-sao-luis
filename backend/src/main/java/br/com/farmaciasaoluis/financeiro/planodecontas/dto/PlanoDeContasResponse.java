@@ -1,0 +1,5 @@
+package br.com.farmaciasaoluis.financeiro.planodecontas.dto;
+
+/** Categoria do plano de contas. kind: revenue ou expense; dreGroup: a linha da DRE. */
+public record PlanoDeContasResponse(String id, String code, String name, String kind, String dreGroup, String systemKey, Boolean active) {
+}
