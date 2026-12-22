@@ -1,5 +1,7 @@
 package br.com.farmaciasaoluis.relatorios.dto;
 
+import java.math.BigDecimal;
+
 /** Lote vencido ou a vencer. daysToExpire negativo = já venceu. */
 public record AVencerResponse(
     String lotId,
@@ -9,6 +11,6 @@ public record AVencerResponse(
     String expirationDate,
     Integer daysToExpire,
     Integer quantity,
-    Double costValue,
-    Double saleValue) {
+    BigDecimal costValue,
+    BigDecimal saleValue) {
 }

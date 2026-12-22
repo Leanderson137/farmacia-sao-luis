@@ -2,6 +2,7 @@ package br.com.farmaciasaoluis.produtos.cadastro.dto;
 
 import br.com.farmaciasaoluis.comum.validacao.Formatos;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.PositiveOrZero;
 
 /**
  * Filtros da lista de produtos (parâmetros da URL, todos opcionais).
@@ -16,12 +17,12 @@ import jakarta.validation.constraints.Pattern;
  */
 public record ProdutoFiltro(
     String search,
-    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválido.") String categoryId,
+    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválida.") String categoryId,
     String active,
     String controlled,
     String lowStock,
     String situation,
-    String limit,
-    String offset,
+    @Pattern(regexp = "^(all|\\d{1,6})$", message = "O limite da lista é inválido.") String limit,
+    @PositiveOrZero(message = "O início da lista é inválido.") Integer offset,
     String sort) {
 }

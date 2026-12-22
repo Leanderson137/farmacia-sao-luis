@@ -28,7 +28,6 @@ public @interface Digitos {
 
     Class<? extends Payload>[] payload() default {};
 
-
     class Validador implements ConstraintValidator<Digitos, String> {
         private int quantidade;
 

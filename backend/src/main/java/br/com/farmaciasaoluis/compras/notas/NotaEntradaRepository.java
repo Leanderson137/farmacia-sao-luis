@@ -20,9 +20,9 @@ interface NotaEntradaRepository extends JpaRepository<NotaEntradaEntity, UUID> {
         SELECT g.id::text AS id, g.receipt_number::text AS "receiptNumber", g.supplier_id::text AS "supplierId",
           COALESCE(s.trade_name, s.legal_name) AS "supplierName", g.purchase_order_id::text AS "purchaseOrderId",
           po.order_number::text AS "orderNumber", g.invoice_number AS "invoiceNumber", g.invoice_series AS "invoiceSeries",
-          g.invoice_key AS "invoiceKey", g.issue_date::text AS "issueDate", g.products_total::float8 AS "productsTotal",
-          g.freight::float8 AS freight, g.other_costs::float8 AS "otherCosts", g.discount::float8 AS discount,
-          g.total::float8 AS total, g.status, g.notes, g.received_at AS "receivedAt", u.name AS "createdByName"
+          g.invoice_key AS "invoiceKey", g.issue_date::text AS "issueDate", g.products_total::numeric AS "productsTotal",
+          g.freight::numeric AS freight, g.other_costs::numeric AS "otherCosts", g.discount::numeric AS discount,
+          g.total::numeric AS total, g.status, g.notes, g.received_at AS "receivedAt", u.name AS "createdByName"
         FROM goods_receipts g
         JOIN suppliers s ON s.id = g.supplier_id
         JOIN users u ON u.id = g.created_by
@@ -42,8 +42,8 @@ interface NotaEntradaRepository extends JpaRepository<NotaEntradaEntity, UUID> {
     @NativeQuery("""
         SELECT i.id::text AS id, i.product_id::text AS "productId", p.name AS "productName",
           l.id::text AS "lotId", l.lot_number AS "lotNumber", l.expiration_date::text AS "expirationDate",
-          i.quantity, i.invoice_unit_cost::float8 AS "invoiceUnitCost", i.landed_unit_cost::float8 AS "landedUnitCost",
-          (i.quantity * i.invoice_unit_cost)::float8 AS total
+          i.quantity, i.invoice_unit_cost::numeric AS "invoiceUnitCost", i.landed_unit_cost::numeric AS "landedUnitCost",
+          (i.quantity * i.invoice_unit_cost)::numeric AS total
         FROM goods_receipt_items i JOIN products p ON p.id = i.product_id JOIN lots l ON l.id = i.lot_id
         WHERE i.goods_receipt_id = CAST(:id AS uuid) ORDER BY p.name""")
     List<NotaEntradaItemResponse> itens(String id);

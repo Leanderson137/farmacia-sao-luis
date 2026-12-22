@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import br.com.farmaciasaoluis.auditoria.dto.AuditoriaFiltro;
 import br.com.farmaciasaoluis.auditoria.dto.AuditoriaResponse;
+import jakarta.validation.Valid;
 
 /** Trilha de auditoria (/api/audit). */
 @RestController
@@ -21,7 +22,7 @@ class AuditoriaController {
     }
 
     @GetMapping
-    List<AuditoriaResponse> listar(AuditoriaFiltro filtro) {
+    List<AuditoriaResponse> listar(@Valid AuditoriaFiltro filtro) {
         return auditoria.listar(filtro);
     }
 }

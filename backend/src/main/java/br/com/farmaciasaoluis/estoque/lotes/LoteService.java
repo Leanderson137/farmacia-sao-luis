@@ -1,6 +1,5 @@
 package br.com.farmaciasaoluis.estoque.lotes;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -39,7 +38,7 @@ class LoteService {
         lote.setNumero(dados.lotNumber());
         lote.setFabricacao(dados.manufactureDate() == null ? null : LocalDate.parse(dados.manufactureDate()));
         lote.setValidade(LocalDate.parse(dados.expirationDate()));
-        lote.setCustoUnitario(BigDecimal.valueOf(dados.unitCost()));
+        lote.setCustoUnitario(dados.unitCost());
         if (!"discarded".equals(lote.getStatus())) lote.setStatus("active");
         repository.saveAndFlush(lote);
         LoteResponse corrigido = new LoteResponse(id, dados.lotNumber(), dados.manufactureDate(), dados.expirationDate(), dados.unitCost());
@@ -57,7 +56,7 @@ class LoteService {
         v.put("lotNumber", lote.getNumero());
         v.put("manufactureDate", lote.getFabricacao() == null ? null : lote.getFabricacao().toString());
         v.put("expirationDate", lote.getValidade().toString());
-        v.put("unitCost", lote.getCustoUnitario().doubleValue());
+        v.put("unitCost", lote.getCustoUnitario());
         return v;
     }
 

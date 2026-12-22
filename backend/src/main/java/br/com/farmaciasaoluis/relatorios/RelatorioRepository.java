@@ -31,8 +31,8 @@ class RelatorioRepository {
                 WITH sold AS (
                   SELECT p.id::text AS "productId", p.name AS "productName", c.name AS "categoryName",
                     SUM(i.quantity - i.returned_quantity)::int AS quantity,
-                    SUM(i.line_total * (i.quantity - i.returned_quantity)::numeric / i.quantity)::float8 AS revenue,
-                    SUM(i.unit_cost * (i.quantity - i.returned_quantity))::float8 AS cost
+                    SUM(i.line_total * (i.quantity - i.returned_quantity)::numeric / i.quantity)::numeric AS revenue,
+                    SUM(i.unit_cost * (i.quantity - i.returned_quantity))::numeric AS cost
                   FROM sale_items i JOIN sales s ON s.id = i.sale_id
                   JOIN products p ON p.id = i.product_id JOIN categories c ON c.id = p.category_id
                   WHERE s.status <> 'cancelled'
@@ -45,10 +45,10 @@ class RelatorioRepository {
                   FROM sold
                 )
                 SELECT "productId", "productName", "categoryName", quantity, revenue, cost,
-                  (revenue - cost)::float8 AS "grossProfit",
-                  CASE WHEN revenue > 0 THEN ROUND(((revenue - cost) / revenue * 100)::numeric, 2)::float8 ELSE 0 END AS "marginPercent",
-                  ROUND((revenue / NULLIF(total_revenue, 0) * 100)::numeric, 2)::float8 AS "sharePercent",
-                  ROUND((cumulative / NULLIF(total_revenue, 0) * 100)::numeric, 2)::float8 AS "cumulativePercent",
+                  (revenue - cost)::numeric AS "grossProfit",
+                  CASE WHEN revenue > 0 THEN ROUND(((revenue - cost) / revenue * 100)::numeric, 2)::numeric ELSE 0 END AS "marginPercent",
+                  ROUND((revenue / NULLIF(total_revenue, 0) * 100)::numeric, 2)::numeric AS "sharePercent",
+                  ROUND((cumulative / NULLIF(total_revenue, 0) * 100)::numeric, 2)::numeric AS "cumulativePercent",
                   CASE WHEN cumulative - revenue < total_revenue * 0.80 THEN 'A'
                        WHEN cumulative - revenue < total_revenue * 0.95 THEN 'B' ELSE 'C' END AS classe
                 FROM ranked ORDER BY revenue DESC, "productName\"""")
@@ -70,8 +70,8 @@ class RelatorioRepository {
                 )
                 SELECT p.id::text AS "productId", p.name AS "productName", c.name AS "categoryName",
                   COALESCE(sold.quantity, 0)::int AS "soldQuantity", COALESCE(stock.quantity, 0)::int AS "stockQuantity",
-                  COALESCE(stock.value, 0)::float8 AS "stockValue",
-                  CASE WHEN COALESCE(stock.value, 0) > 0 THEN ROUND((COALESCE(sold.cost, 0) / stock.value)::numeric, 2)::float8 ELSE NULL END AS turnover,
+                  COALESCE(stock.value, 0)::numeric AS "stockValue",
+                  CASE WHEN COALESCE(stock.value, 0) > 0 THEN ROUND((COALESCE(sold.cost, 0) / stock.value)::numeric, 2)::numeric ELSE NULL END AS turnover,
                   CASE WHEN COALESCE(sold.quantity, 0) > 0
                     THEN ROUND((COALESCE(stock.quantity, 0) / (sold.quantity::numeric / (CAST(:fim AS date) - CAST(:inicio AS date) + 1)))::numeric, 0)::int
                     ELSE NULL END AS "coverageDays"
@@ -87,9 +87,9 @@ class RelatorioRepository {
     List<ValorDoEstoqueResponse.Categoria> valorDoEstoquePorCategoria() {
         return jdbc.sql("""
                 SELECT c.name AS "categoryName", COUNT(DISTINCT p.id)::int AS products, COALESCE(SUM(l.quantity), 0)::int AS units,
-                  COALESCE(SUM(l.quantity * l.unit_cost), 0)::float8 AS "costValue",
-                  COALESCE(SUM(l.quantity * p.sale_price), 0)::float8 AS "saleValue",
-                  COALESCE(SUM(l.quantity * l.unit_cost) FILTER (WHERE l.expiration_date < CURRENT_DATE), 0)::float8 AS "expiredValue"
+                  COALESCE(SUM(l.quantity * l.unit_cost), 0)::numeric AS "costValue",
+                  COALESCE(SUM(l.quantity * p.sale_price), 0)::numeric AS "saleValue",
+                  COALESCE(SUM(l.quantity * l.unit_cost) FILTER (WHERE l.expiration_date < CURRENT_DATE), 0)::numeric AS "expiredValue"
                 FROM lots l JOIN products p ON p.id = l.product_id JOIN categories c ON c.id = p.category_id
                 WHERE l.status <> 'discarded' AND l.quantity > 0
                 GROUP BY c.name ORDER BY "costValue" DESC""")
@@ -100,9 +100,9 @@ class RelatorioRepository {
     List<VendasPorDiaResponse.Dia> vendasPorDia(String inicio, String fim) {
         return jdbc.sql("""
                 WITH d AS (SELECT generate_series(CAST(:inicio AS date), CAST(:fim AS date), INTERVAL '1 day')::date AS day)
-                SELECT d.day::text AS day, COUNT(s.id)::int AS count, COALESCE(SUM(s.total), 0)::float8 AS total,
-                  COALESCE(SUM(s.cost_total), 0)::float8 AS cost, COALESCE(SUM(s.total - s.cost_total), 0)::float8 AS "grossProfit",
-                  COALESCE(SUM(s.discount_total), 0)::float8 AS discounts
+                SELECT d.day::text AS day, COUNT(s.id)::int AS count, COALESCE(SUM(s.total), 0)::numeric AS total,
+                  COALESCE(SUM(s.cost_total), 0)::numeric AS cost, COALESCE(SUM(s.total - s.cost_total), 0)::numeric AS "grossProfit",
+                  COALESCE(SUM(s.discount_total), 0)::numeric AS discounts
                 FROM d LEFT JOIN sales s ON (s.sold_at AT TIME ZONE 'America/Fortaleza')::date = d.day AND s.status <> 'cancelled'
                 GROUP BY d.day ORDER BY d.day""")
             .param("inicio", inicio).param("fim", fim).query(VendasPorDiaResponse.Dia.class).list();
@@ -110,7 +110,7 @@ class RelatorioRepository {
 
     List<VendasPorDiaResponse.Forma> vendasPorForma(String inicio, String fim) {
         return jdbc.sql("""
-                SELECT p.method, COUNT(DISTINCT s.id)::int AS count, COALESCE(SUM(p.amount), 0)::float8 AS amount
+                SELECT p.method, COUNT(DISTINCT s.id)::int AS count, COALESCE(SUM(p.amount), 0)::numeric AS amount
                 FROM sales s JOIN sale_payments p ON p.sale_id = s.id
                 WHERE s.status <> 'cancelled'
                   AND (s.sold_at AT TIME ZONE 'America/Fortaleza')::date BETWEEN CAST(:inicio AS date) AND CAST(:fim AS date)
@@ -122,7 +122,7 @@ class RelatorioRepository {
     List<PerdasResponse.Item> perdas(String inicio, String fim) {
         return jdbc.sql("""
                 SELECT m.moved_at AS "movedAt", p.name AS "productName", l.lot_number AS "lotNumber",
-                  -m.quantity_delta AS quantity, (-m.quantity_delta * m.unit_cost)::float8 AS value,
+                  -m.quantity_delta AS quantity, (-m.quantity_delta * m.unit_cost)::numeric AS value,
                   m.loss_reason AS "lossReason", m.reason, u.name AS "userName"
                 FROM movements m JOIN lots l ON l.id = m.lot_id JOIN products p ON p.id = l.product_id JOIN users u ON u.id = m.user_id
                 WHERE m.type = 'loss'
@@ -136,7 +136,7 @@ class RelatorioRepository {
         return jdbc.sql("""
                 SELECT l.id::text AS "lotId", p.id::text AS "productId", p.name AS "productName", l.lot_number AS "lotNumber",
                   l.expiration_date::text AS "expirationDate", (l.expiration_date - CURRENT_DATE) AS "daysToExpire",
-                  l.quantity, (l.quantity * l.unit_cost)::float8 AS "costValue", (l.quantity * p.sale_price)::float8 AS "saleValue"
+                  l.quantity, (l.quantity * l.unit_cost)::numeric AS "costValue", (l.quantity * p.sale_price)::numeric AS "saleValue"
                 FROM lots l JOIN products p ON p.id = l.product_id
                 WHERE l.status <> 'discarded' AND l.quantity > 0 AND l.expiration_date <= CURRENT_DATE + :dias
                 ORDER BY l.expiration_date""")

@@ -2,10 +2,13 @@
   "name": "farmacia-sao-luis",
   "private": true,
   "scripts": {
+    "predev": "node scripts/liberar-porta.mjs",
     "dev": "concurrently --kill-others-on-fail -n API,Site,Telas -c blue,green,gray \"node scripts/backend.mjs run\" \"npm --prefix frontend run dev\" \"node scripts/aquecer.mjs\"",
+    "loja": "node scripts/loja.mjs",
     "build": "npm --prefix frontend run build && node scripts/backend.mjs package",
     "start": "node scripts/backend.mjs start",
-    "test": "node scripts/backend.mjs test",
+    "test": "node scripts/backend.mjs test && npm --prefix frontend test",
+    "contrato": "node scripts/backend.mjs contrato && npm --prefix frontend run tipos",
     "tarefa": "node scripts/backend.mjs tarefa"
   },
   "devDependencies": {

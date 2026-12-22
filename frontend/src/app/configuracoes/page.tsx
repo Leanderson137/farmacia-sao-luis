@@ -1,8 +1,8 @@
 'use client'
 
-import SoNoNavegador from '@/app/SoNoNavegador'
-import SettingsPage from '@/screens/configuracoes/SettingsPage'
+import { SoNoNavegador } from '@/comum/layout/SoNoNavegador'
+import { TelaDeConfiguracoes } from '@/modulos/configuracoes'
 
 export default function Page() {
-  return <SoNoNavegador><SettingsPage /></SoNoNavegador>
+  return <SoNoNavegador><TelaDeConfiguracoes /></SoNoNavegador>
 }

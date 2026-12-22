@@ -1,6 +1,9 @@
 package br.com.farmaciasaoluis.estoque.inventario.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Inventário com o resumo da contagem. status: open, closed ou cancelled. */
 public record InventarioResponse(
@@ -8,13 +11,13 @@ public record InventarioResponse(
     String countNumber,
     String description,
     String status,
-    String categoryId,
-    String categoryName,
+    @Nullable String categoryId,
+    @Nullable String categoryName,
     Instant startedAt,
     String startedByName,
-    Instant closedAt,
-    String closedByName,
+    @Nullable Instant closedAt,
+    @Nullable String closedByName,
     Integer itemCount,
     Integer countedCount,
-    Double differenceValue) {
+    @Nullable BigDecimal differenceValue) {
 }

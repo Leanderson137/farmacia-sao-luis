@@ -22,7 +22,7 @@ public class Operador {
     public UUID usuarioId() {
         return jdbc.sql("SELECT id FROM users WHERE active ORDER BY created_at LIMIT 1").query(UUID.class).optional()
             .orElseGet(() -> jdbc.sql("""
-                    INSERT INTO users (name, email, password_hash) VALUES ('Farmácia São Luís', 'sistema@farmaciasaoluis.local', '!')
+                    INSERT INTO users (name) VALUES ('Farmácia São Luís')
                     RETURNING id""").query(UUID.class).single());
     }
 }

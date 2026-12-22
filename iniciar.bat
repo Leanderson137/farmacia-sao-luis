@@ -8,12 +8,19 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist "node_modules\concurrently" call npm install
-if not exist "frontend\node_modules\next" call npm --prefix frontend install
+where node >nul 2>nul
+if errorlevel 1 (
+  echo O Node.js nao esta instalado. Baixe a versao LTS em nodejs.org, instale e abra este arquivo de novo.
+  pause
+  exit /b 1
+)
+rem Instala ou atualiza as bibliotecas (rapido quando ja esta tudo em dia).
+call npm install --no-audit --no-fund --loglevel=error
+call npm --prefix frontend install --no-audit --no-fund --loglevel=error
 echo.
-echo Ligando o sistema: API em http://127.0.0.1:5000 e telas em http://127.0.0.1:5174
-echo Na primeira vez o backend baixa as bibliotecas e pode levar alguns minutos.
+echo Ligando o sistema da Farmacia Sao Luis. O navegador abre sozinho quando estiver pronto.
+echo Depois de uma atualizacao o sistema e gerado de novo, e isso pode levar alguns minutos.
 echo Para desligar, feche esta janela.
 echo.
-call npm run dev
+call npm run loja
 pause

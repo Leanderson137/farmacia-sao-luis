@@ -1,8 +1,8 @@
 'use client'
 
-import SoNoNavegador from '@/app/SoNoNavegador'
-import SalesHistory from '@/screens/vendas/SalesHistory'
+import { SoNoNavegador } from '@/comum/layout/SoNoNavegador'
+import { TelaDeHistorico } from '@/modulos/vendas'
 
 export default function Page() {
-  return <SoNoNavegador><SalesHistory /></SoNoNavegador>
+  return <SoNoNavegador><TelaDeHistorico /></SoNoNavegador>
 }

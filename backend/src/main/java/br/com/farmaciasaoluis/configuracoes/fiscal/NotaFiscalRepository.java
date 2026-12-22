@@ -14,7 +14,7 @@ public interface NotaFiscalRepository extends JpaRepository<NotaFiscalEntity, UU
     @NativeQuery("""
         SELECT f.id::text AS id, f.status, f.model::int AS model, f.series, f.number, f.access_key AS "accessKey", f.protocol,
           f.status_message AS "statusMessage", f.attempts, f.issued_at AS "issuedAt", f.created_at AS "createdAt",
-          s.sale_number::text AS "saleNumber", s.total::float8 AS total, s.sold_at AS "soldAt", s.status AS "saleStatus"
+          s.sale_number::text AS "saleNumber", s.total::numeric AS total, s.sold_at AS "soldAt", s.status AS "saleStatus"
         FROM fiscal_documents f JOIN sales s ON s.id = f.sale_id
         WHERE (CAST(:status AS text) IS NULL OR f.status = CAST(:status AS text))
           AND (CAST(:inicio AS text) IS NULL OR (s.sold_at AT TIME ZONE 'America/Fortaleza')::date >= CAST(:inicio AS date))

@@ -1,7 +1,9 @@
 package br.com.farmaciasaoluis.financeiro.lancamentos.dto;
 
+import java.math.BigDecimal;
+
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.comum.validacao.DataValida;
 import br.com.farmaciasaoluis.comum.validacao.Formatos;
 import br.com.farmaciasaoluis.comum.validacao.UmDe;
@@ -21,8 +23,8 @@ public record LancamentoRequest(
     String kind,
 
     @NotNull(message = "Informe o valor.")
-    @Valor(min = 0.01, message = "O valor deve estar entre 0.01 e 100000000.")
-    Double amount,
+    @Valor(min = 0.01, message = "O valor deve estar entre 0,01 e 100.000.000.")
+    BigDecimal amount,
 
     @DataValida(campo = "A data")
     String occurredAt,
@@ -32,17 +34,17 @@ public record LancamentoRequest(
     String description,
 
     @NotNull(message = "Selecione a conta.")
-    @Pattern(regexp = Formatos.UUID, message = "A conta é inválido.")
+    @Pattern(regexp = Formatos.UUID, message = "A conta é inválida.")
     String accountId,
 
-    @Pattern(regexp = Formatos.UUID, message = "A conta de destino é inválido.")
+    @Pattern(regexp = Formatos.UUID, message = "A conta de destino é inválida.")
     String targetAccountId,
 
-    @Pattern(regexp = Formatos.UUID, message = "A categoria (plano de contas) é inválido.")
+    @Pattern(regexp = Formatos.UUID, message = "A categoria (plano de contas) é inválida.")
     String chartAccountId) {
 
     public LancamentoRequest {
-        amount = Numeros.centavos(amount);
+        amount = Dinheiro.valor(amount);
         occurredAt = Datas.dia(occurredAt);
     }
 }

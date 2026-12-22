@@ -1,6 +1,6 @@
-import Redirect from '@/app/Redirect'
+import { Redirecionar } from '@/comum/navegacao/Redirecionar'
 
 /** Endereço desconhecido: volta para o PDV. */
 export default function NotFound() {
-  return <Redirect to="/vendas" />
+  return <Redirecionar to="/vendas" />
 }

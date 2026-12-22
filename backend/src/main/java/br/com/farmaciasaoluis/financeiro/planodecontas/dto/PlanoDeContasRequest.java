@@ -22,6 +22,6 @@ public record PlanoDeContasRequest(
     @NotNull(message = "Selecione a linha da DRE.")
     @UmDe(value = {"receita_bruta", "deducoes", "cmv", "despesa_pessoal", "despesa_ocupacao", "despesa_administrativa",
         "despesa_comercial", "despesa_financeira", "receita_financeira", "outras_receitas", "outras_despesas", "nao_operacional"},
-        message = "A linha da DRE é inválido.")
+        message = "A linha da DRE é inválida.")
     String dreGroup) {
 }

@@ -1,5 +1,6 @@
 package br.com.farmaciasaoluis.financeiro.fluxocaixa;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -15,7 +16,7 @@ import br.com.farmaciasaoluis.financeiro.fluxocaixa.dto.FluxoCaixaResponse;
 class FluxoCaixaRepository {
 
     /** Um dia do período: realizado (lançamentos, sem transferências) e previsto (contas em aberto que vencem no dia). */
-    record Dia(String day, Double realizedIn, Double realizedOut, Double expectedIn, Double expectedOut) {
+    record Dia(String day, BigDecimal realizedIn, BigDecimal realizedOut, BigDecimal expectedIn, BigDecimal expectedOut) {
     }
 
     private final JdbcClient jdbc;
@@ -25,12 +26,12 @@ class FluxoCaixaRepository {
     }
 
     /** Saldo de todas as contas antes do primeiro dia do período. */
-    double saldoAntesDe(String inicio) {
+    BigDecimal saldoAntesDe(String inicio) {
         return jdbc.sql("""
                 SELECT ((SELECT COALESCE(SUM(opening_balance), 0) FROM financial_accounts) +
-                  COALESCE(SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END), 0))::float8
+                  COALESCE(SUM(CASE WHEN direction = 'in' THEN amount ELSE -amount END), 0))::numeric
                 FROM financial_transactions WHERE occurred_at < CAST(:inicio AS date)""")
-            .param("inicio", inicio).query(Double.class).single();
+            .param("inicio", inicio).query(BigDecimal.class).single();
     }
 
     List<Dia> dias(String inicio, String fim) {
@@ -52,8 +53,8 @@ class FluxoCaixaRepository {
                   FROM payables WHERE status IN ('open', 'partial') GROUP BY 1
                 )
                 SELECT d.day::text AS day,
-                  COALESCE(r.inflow, 0)::float8 AS realized_in, COALESCE(r.outflow, 0)::float8 AS realized_out,
-                  COALESCE(ei.amount, 0)::float8 AS expected_in, COALESCE(eo.amount, 0)::float8 AS expected_out
+                  COALESCE(r.inflow, 0)::numeric AS realized_in, COALESCE(r.outflow, 0)::numeric AS realized_out,
+                  COALESCE(ei.amount, 0)::numeric AS expected_in, COALESCE(eo.amount, 0)::numeric AS expected_out
                 FROM d
                 LEFT JOIN realized r ON r.day = d.day
                 LEFT JOIN expected_in ei ON ei.day = d.day
@@ -67,9 +68,9 @@ class FluxoCaixaRepository {
         return jdbc.sql("""
                 SELECT
                   (SELECT COALESCE(SUM(amount - received_amount), 0) FROM receivables
-                    WHERE status IN ('open','partial') AND due_date < CAST(:inicio AS date))::float8 AS receivables,
+                    WHERE status IN ('open','partial') AND due_date < CAST(:inicio AS date))::numeric AS receivables,
                   (SELECT COALESCE(SUM(amount - paid_amount), 0) FROM payables
-                    WHERE status IN ('open','partial') AND due_date < CAST(:inicio AS date))::float8 AS payables""")
+                    WHERE status IN ('open','partial') AND due_date < CAST(:inicio AS date))::numeric AS payables""")
             .param("inicio", inicio).query(FluxoCaixaResponse.Atrasadas.class).single();
     }
 }

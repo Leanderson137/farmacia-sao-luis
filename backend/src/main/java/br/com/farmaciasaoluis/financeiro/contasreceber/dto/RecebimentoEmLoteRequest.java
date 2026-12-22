@@ -10,9 +10,9 @@ import jakarta.validation.constraints.Size;
 
 /** Baixa em lote: recebe todas as contas escolhidas pelo saldo em aberto (ex.: repasse da maquininha). */
 public record RecebimentoEmLoteRequest(
-    @NotNull(message = "Adicione pelo menos 1 item em contas a receber.")
-    @Size(min = 1, max = 1000, message = "Adicione pelo menos 1 item em contas a receber.")
-    List<@NotNull(message = "Selecione a conta a receber.") @Pattern(regexp = Formatos.UUID, message = "A conta a receber é inválido.") String> ids,
+    @NotNull(message = "Escolha pelo menos uma conta a receber.")
+    @Size(min = 1, max = 1000, message = "Escolha pelo menos uma conta a receber.")
+    List<@NotNull(message = "Selecione a conta a receber.") @Pattern(regexp = Formatos.UUID, message = "A conta a receber é inválida.") String> ids,
 
     String accountId,
 

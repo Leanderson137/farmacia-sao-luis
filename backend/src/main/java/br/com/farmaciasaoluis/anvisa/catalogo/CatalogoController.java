@@ -21,6 +21,10 @@ import br.com.farmaciasaoluis.anvisa.catalogo.dto.CatalogoResponse;
 import br.com.farmaciasaoluis.anvisa.catalogo.dto.PrecoFabricaResponse;
 import br.com.farmaciasaoluis.anvisa.catalogo.dto.SituacaoResponse;
 import br.com.farmaciasaoluis.comum.operador.Operador;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
 
 /** Tabelas da ANVISA/CMED (/api/catalog): consulta e "cadastrar todos no estoque". */
 @RestController
@@ -47,6 +51,7 @@ class CatalogoController {
 
     /** Sem resultado, o corpo é o JSON null. */
     @GetMapping("/ean/{ean}")
+    @ApiResponse(responseCode = "200", content = @Content(schema = @Schema(implementation = CatalogoResponse.class)))
     ResponseEntity<Object> porEan(@PathVariable String ean) {
         CatalogoResponse item = catalogo.buscarPorEan(ean);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(item == null ? "null" : item);
@@ -59,7 +64,7 @@ class CatalogoController {
 
     @PostMapping("/register-all")
     @ResponseStatus(HttpStatus.CREATED)
-    CadastroEmMassaResponse cadastrarTodos(@RequestBody CadastroEmMassaRequest dados) {
+    CadastroEmMassaResponse cadastrarTodos(@Valid @RequestBody CadastroEmMassaRequest dados) {
         return catalogo.cadastrarTodos(dados, operador.usuarioId());
     }
 }

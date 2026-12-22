@@ -1,0 +1,26 @@
+{
+  // Pastas geradas ficam escondidas no VS Code (continuam na pasta do Windows).
+  // Assim a busca de arquivos (Ctrl+P) só encontra o código atual.
+  "files.exclude": {
+    "backend/bin": true,
+    "backend/target": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "frontend/.next": true,
+    "frontend/out": true
+  },
+  "files.watcherExclude": {
+    "**/target/**": true
+  },
+  // O backend é Maven: o Java do VS Code não deve tentar abrir como Gradle (projeto antigo).
+  "java.import.gradle.enabled": false,
+  "java.import.maven.enabled": true,
+  "java.import.exclusions": [
+    "**/node_modules/**",
+    "**/.metadata/**",
+    "**/archetype-resources/**",
+    "**/META-INF/maven/**"
+  ],
+  "java.configuration.updateBuildConfiguration": "automatic"
+}

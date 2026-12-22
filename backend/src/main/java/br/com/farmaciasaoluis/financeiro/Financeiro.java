@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.comum.erro.ApiException;
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.financeiro.contas.ContaFinanceiraRepository;
 import br.com.farmaciasaoluis.financeiro.contaspagar.ContaPagarService;
 import br.com.farmaciasaoluis.financeiro.contasreceber.ContaReceberEntity;
@@ -50,12 +50,12 @@ public class Financeiro {
 
     /** Dados de uma conta a pagar (usado pelas notas de entrada em Compras). */
     public record PayableInput(String description, String supplierId, String chartAccountId, String documentNumber,
-                               String competenceDate, String dueDate, double amount, Integer installmentNumber,
+                               String competenceDate, String dueDate, BigDecimal amount, Integer installmentNumber,
                                Integer installmentTotal, String goodsReceiptId, String notes) {
     }
 
     /** Uma parcela (conta a pagar) gerada por uma nota de entrada. */
-    public record ParcelaDaNota(String id, String description, String dueDate, Double amount, Double paidAmount, String status) {
+    public record ParcelaDaNota(String id, String description, String dueDate, BigDecimal amount, BigDecimal paidAmount, String status) {
     }
 
     /** Uma venda (ou a parte paga numa forma) para lançar no financeiro. vendidaEm: instante ISO da venda. */
@@ -104,22 +104,22 @@ public class Financeiro {
         UUID vendaId = UUID.fromString(venda.vendaId());
         if ("dinheiro".equals(venda.forma())) {
             LancamentoEntity entrada = LancamentoService.novo(UUID.fromString(accountId("store_cash")), "in",
-                new BigDecimal(Numeros.deCentavos(venda.totalCentavos())), Instant.parse(venda.vendidaEm()).atOffset(ZoneOffset.UTC),
+                Dinheiro.reais(venda.totalCentavos()), Instant.parse(venda.vendidaEm()).atOffset(ZoneOffset.UTC),
                 receita, "Venda #" + venda.numero() + " (dinheiro)", usuario);
             entrada.setVendaId(vendaId);
             lancamentos.salvar(entrada);
             return;
         }
         TaxaEntity taxa = taxas.findById(venda.forma()).orElse(null);
-        double percentual = taxa != null ? taxa.getTaxaPercentual().doubleValue() : 0;
+        BigDecimal percentual = taxa != null ? taxa.getTaxaPercentual() : BigDecimal.ZERO;
         int prazo = taxa != null ? taxa.getPrazoDeRecebimentoDias() : 0;
         int parcelas = venda.parcelas();
         LocalDate competencia = LocalDate.parse(venda.vendidaEm().substring(0, 10));
         long resta = venda.totalCentavos();
         for (int i = 0; i < parcelas; i++) {
-            long bruto = i == parcelas - 1 ? resta : (long) Math.floor((double) venda.totalCentavos() / parcelas);
+            long bruto = i == parcelas - 1 ? resta : venda.totalCentavos() / parcelas;
             resta -= bruto;
-            long valorDaTaxa = (long) Numeros.arredondar(bruto * percentual / 100);
+            long valorDaTaxa = Dinheiro.percentual(bruto, percentual);
             ContaReceberEntity conta = new ContaReceberEntity();
             conta.setDescricao("Venda #" + venda.numero() + " (" + venda.forma() + (parcelas > 1 ? " " + (i + 1) + "/" + parcelas : "") + ")");
             conta.setClienteId(venda.clienteId() == null ? null : UUID.fromString(venda.clienteId()));
@@ -127,9 +127,9 @@ public class Financeiro {
             conta.setForma(venda.forma());
             conta.setCompetencia(competencia);
             conta.setVencimento(LocalDate.parse(Datas.somaDiasUtc(venda.vendidaEm(), prazo + 30L * i)));
-            conta.setValorBruto(new BigDecimal(Numeros.deCentavos(bruto)));
-            conta.setTaxa(new BigDecimal(Numeros.deCentavos(valorDaTaxa)));
-            conta.setValor(new BigDecimal(Numeros.deCentavos(bruto - valorDaTaxa)));
+            conta.setValorBruto(Dinheiro.reais(bruto));
+            conta.setTaxa(Dinheiro.reais(valorDaTaxa));
+            conta.setValor(Dinheiro.reais(bruto - valorDaTaxa));
             conta.setVendaId(vendaId);
             conta.setPagamentoDaVendaId(venda.pagamentoId() == null ? null : UUID.fromString(venda.pagamentoId()));
             conta.setCriadaPor(usuario);
@@ -149,7 +149,7 @@ public class Financeiro {
             return;
         }
         LancamentoEntity saida = LancamentoService.novo(UUID.fromString(accountId("dinheiro".equals(forma) ? "store_cash" : "main_bank")), "out",
-            new BigDecimal(Numeros.deCentavos(centavos)), null, categoria, "Reembolso da venda #" + numero, UUID.fromString(usuarioId));
+            Dinheiro.reais(centavos), null, categoria, "Reembolso da venda #" + numero, UUID.fromString(usuarioId));
         saida.setVendaId(UUID.fromString(vendaId));
         saida.setDevolucaoId(UUID.fromString(devolucaoId));
         lancamentos.salvar(saida);

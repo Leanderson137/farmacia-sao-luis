@@ -19,8 +19,8 @@ public interface ContaReceberRepository extends JpaRepository<ContaReceberEntity
         SELECT r.id::text AS id, r.description, r.customer_id::text AS "customerId", cu.name AS "customerName",
           r.chart_account_id::text AS "chartAccountId", c.name AS "chartAccountName", r.method,
           r.competence_date::text AS "competenceDate", r.due_date::text AS "dueDate",
-          r.gross_amount::float8 AS "grossAmount", r.fee_amount::float8 AS "feeAmount", r.amount::float8 AS amount,
-          r.received_amount::float8 AS "receivedAmount", (r.amount - r.received_amount)::float8 AS "openAmount",
+          r.gross_amount::numeric AS "grossAmount", r.fee_amount::numeric AS "feeAmount", r.amount::numeric AS amount,
+          r.received_amount::numeric AS "receivedAmount", (r.amount - r.received_amount)::numeric AS "openAmount",
           CASE WHEN r.status IN ('open', 'partial') AND r.due_date < CURRENT_DATE THEN TRUE ELSE FALSE END AS overdue,
           r.status, r.sale_id::text AS "saleId", s.sale_number::text AS "saleNumber", r.notes, r.created_at AS "createdAt"
         FROM receivables r

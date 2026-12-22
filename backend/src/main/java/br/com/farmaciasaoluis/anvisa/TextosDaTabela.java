@@ -1,11 +1,11 @@
 package br.com.farmaciasaoluis.anvisa;
 
+import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import br.com.farmaciasaoluis.comum.util.Numeros;
 import br.com.farmaciasaoluis.comum.util.Textos;
 
 /** Limpeza dos textos e números que vêm nas planilhas da CMED e no CSV da ANVISA. */
@@ -33,14 +33,17 @@ public final class TextosDaTabela {
     }
 
     /** "1.234,56*" → 1234.56; "-" ou vazio → null. */
-    public static Double numero(Object valor) {
-        if (valor instanceof Double d) return d;
+    public static BigDecimal numero(Object valor) {
+        if (valor instanceof BigDecimal numero) return numero;
         String texto = limpo(valor);
         if (texto == null) return null;
         texto = texto.replaceAll("[*\\s]", "");
         if (texto.isEmpty()) return null;
-        double numero = Numeros.de(texto.replace(".", "").replaceFirst(",", "."));
-        return Double.isFinite(numero) ? numero : null;
+        try {
+            return new BigDecimal(texto.replace(".", "").replaceFirst(",", "."));
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     public static boolean sim(Object valor) {
@@ -48,8 +51,8 @@ public final class TextosDaTabela {
     }
 
     /** Alíquota como aparece no nome das colunas da CMED: 20 → "20", 17.5 → "17,5". */
-    public static String aliquota(double taxa) {
-        return Numeros.texto(taxa).replace(".", ",");
+    public static String aliquota(BigDecimal taxa) {
+        return Textos.de(taxa).replace(".", ",");
     }
 
     /** "DIPIRONA SÓDICA" → "Dipirona Sódica". */

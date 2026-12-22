@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Farmácia São Luís</title>
+<link rel="icon" href="icone-fsl.ico?v=3">
+<style>
+  :root { --blue: #2f3397; --red: #b3141c; --ink: #1c1b18; --ink-soft: #5c584f; --line: #e6e2d6; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: grid; place-items: center; background: #fff; color: var(--ink);
+    font: 15px/1.55 "Segoe UI", system-ui, sans-serif;
+  }
+  main { width: min(420px, 90vw); text-align: center; }
+  .marca { display: inline-flex; align-items: center; gap: 14px; margin-bottom: 36px; }
+  .marca img { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); }
+  .marca span { font-size: 26px; font-weight: 700; color: var(--blue); letter-spacing: -0.01em; text-align: left; line-height: 1.1; }
+  .marca small { display: block; font-size: 13px; font-weight: 500; color: var(--ink-soft); letter-spacing: 0; }
+  .barra { height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; margin: 0 auto 18px; width: 220px; }
+  .barra i { display: block; height: 100%; width: 40%; background: var(--red); border-radius: 2px; animation: anda 1.3s ease-in-out infinite; }
+  @keyframes anda { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) { .barra i { animation: none; width: 100%; } }
+  h1 { font-size: 17px; font-weight: 600; margin: 0 0 6px; }
+  p { margin: 0; color: var(--ink-soft); }
+  .erro .barra { display: none; }
+  .erro h1 { color: var(--red); }
+  code { font: 13px Consolas, monospace; background: #f4f2ec; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<main id="tela">
+  <div class="marca">
+    <img src="farmacia-sao-luis.ico" alt="">
+    <span>Farmácia São Luís<small>Sistema de gestão</small></span>
+  </div>
+  <div class="barra"><i></i></div>
+  <h1 id="titulo">Abrindo o sistema…</h1>
+  <p id="detalhe">Isso leva alguns segundos.</p>
+</main>
+<script>
+  // Janela aberta pelo ícone da área de trabalho. Espera o sistema responder e entra na tela de vendas.
+  // A situação (preparando, ligando, erro) vem de backend/logs/estado.js, escrito por scripts/loja.mjs.
+  const porta = new URLSearchParams(location.search).get('porta') || '5000'
+  const endereco = `http://127.0.0.1:${porta}`
+  const aberta = Date.now()
+  const titulo = document.getElementById('titulo')
+  const detalhe = document.getElementById('detalhe')
+
+  const mostrar = (t, d, erro = false) => {
+    titulo.textContent = t
+    detalhe.innerHTML = d
+    document.getElementById('tela').classList.toggle('erro', erro)
+  }
+
+  // O sistema está no ar quando a imagem servida por ele carrega.
+  const testar = () => new Promise((pronto) => {
+    const img = new Image()
+    img.onload = () => pronto(true)
+    img.onerror = () => pronto(false)
+    img.src = `${endereco}/favicon.png?t=${Date.now()}`
+  })
+
+  const lerEstado = () => new Promise((pronto) => {
+    const script = document.createElement('script')
+    script.src = `../backend/logs/estado.js?t=${Date.now()}`
+    script.onload = script.onerror = () => { script.remove(); pronto(window.estadoDoSistema) }
+    document.head.appendChild(script)
+  })
+
+  // O endereço leva a hora da abertura para o navegador nunca mostrar uma cópia guardada da versão anterior.
+  const verificar = async () => {
+    if (await testar()) { location.replace(`${endereco}/vendas/?aberto=${aberta}`); return }
+    const estado = await lerEstado()
+    const recente = estado && estado.em >= aberta - 15000
+    const minutos = (Date.now() - aberta) / 60000
+    if (recente && estado.situacao === 'erro') {
+      mostrar('O sistema não abriu', `${estado.mensagem} Para ver o motivo, abra o <code>iniciar.bat</code> na pasta do sistema. O registro fica em <code>backend\\logs</code>.`, true)
+    } else if (minutos > 15) {
+      mostrar('O sistema está demorando para abrir', 'Feche esta janela e abra o <code>iniciar.bat</code> na pasta do sistema para ver o que está acontecendo.', true)
+    } else if (recente && estado.situacao === 'preparando') {
+      mostrar('Preparando a versão nova…', estado.mensagem)
+    } else if (minutos > 1) {
+      mostrar('Abrindo o sistema…', 'Está demorando um pouco mais que o normal, mas continua ligando.')
+    }
+    setTimeout(verificar, 1000)
+  }
+  verificar()
+</script>
+</body>
+</html>

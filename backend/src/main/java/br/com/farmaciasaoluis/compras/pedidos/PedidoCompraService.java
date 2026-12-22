@@ -17,7 +17,7 @@ import br.com.farmaciasaoluis.compras.pedidos.dto.PedidoCompraFiltro;
 import br.com.farmaciasaoluis.compras.pedidos.dto.PedidoCompraRequest;
 import br.com.farmaciasaoluis.compras.pedidos.dto.PedidoCompraResponse;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 
 /**
  * Pedidos de compra: rascunho, enviado, recebido em parte ou todo, cancelado.
@@ -51,8 +51,7 @@ public class PedidoCompraService {
         if (new HashSet<>(dados.items().stream().map(PedidoCompraRequest.Item::productId).toList()).size() != dados.items().size()) {
             throw new ApiException("Cada produto deve aparecer uma única vez no pedido.");
         }
-        double total = 0;
-        for (PedidoCompraRequest.Item item : dados.items()) total += item.quantity() * item.unitCost();
+        BigDecimal total = dados.items().stream().map(item -> Dinheiro.vezes(item.unitCost(), item.quantity())).reduce(BigDecimal.ZERO, BigDecimal::add);
 
         PedidoCompraEntity pedido;
         if (id != null) {
@@ -67,13 +66,13 @@ public class PedidoCompraService {
         pedido.setFornecedorId(UUID.fromString(dados.supplierId()));
         pedido.setPrevisaoDeEntrega(dados.expectedDate() == null ? null : LocalDate.parse(dados.expectedDate()));
         pedido.setObservacao(dados.notes());
-        pedido.setTotal(BigDecimal.valueOf(Numeros.casas(total, 4)));
+        pedido.setTotal(total);
         for (PedidoCompraRequest.Item item : dados.items()) {
             PedidoCompraItemEntity novo = new PedidoCompraItemEntity();
             novo.setPedido(pedido);
             novo.setProdutoId(UUID.fromString(item.productId()));
             novo.setQuantidade(item.quantity());
-            novo.setCustoUnitario(BigDecimal.valueOf(item.unitCost()));
+            novo.setCustoUnitario(item.unitCost());
             pedido.getItens().add(novo);
         }
         String pedidoId = repository.saveAndFlush(pedido).getId().toString();

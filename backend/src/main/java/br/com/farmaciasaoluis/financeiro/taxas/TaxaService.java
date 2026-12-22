@@ -1,6 +1,5 @@
 package br.com.farmaciasaoluis.financeiro.taxas;
 
-import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -32,7 +31,7 @@ class TaxaService {
     List<TaxaResponse> atualizar(TaxasRequest dados, UUID usuarioId) {
         for (TaxasRequest.Taxa taxa : dados.settings()) {
             repository.findById(taxa.method()).ifPresent(atual -> {
-                atual.setTaxaPercentual(BigDecimal.valueOf(taxa.feePercent()));
+                atual.setTaxaPercentual(taxa.feePercent());
                 atual.setPrazoDeRecebimentoDias(taxa.settlementDays());
             });
         }

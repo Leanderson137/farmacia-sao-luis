@@ -15,7 +15,7 @@ public record MovimentacaoFiltro(
     @Pattern(regexp = Formatos.UUID, message = "O lote é inválido.")
     String lotId,
 
-    @UmDe(value = {"entry", "purchase", "sale", "sale_return", "supplier_return", "adjustment", "inventory", "loss"}, message = "O tipo é inválido.")
+    @UmDe(value = {"entry", "purchase", "sale", "sale_return", "adjustment", "inventory", "loss"}, message = "O tipo é inválido.")
     String type,
 
     @DataValida(campo = "A data inicial")

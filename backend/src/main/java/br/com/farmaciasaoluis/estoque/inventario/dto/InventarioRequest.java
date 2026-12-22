@@ -11,6 +11,6 @@ public record InventarioRequest(
     @Size(max = 120, message = "A descrição do inventário deve ter no máximo 120 caracteres.")
     String description,
 
-    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválido.")
+    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválida.")
     String categoryId) {
 }

@@ -1,8 +1,8 @@
 'use client'
 
-import SoNoNavegador from '@/app/SoNoNavegador'
-import Controlled from '@/screens/controlados/Controlled'
+import { SoNoNavegador } from '@/comum/layout/SoNoNavegador'
+import { TelaDeControlados } from '@/modulos/controlados'
 
 export default function Page() {
-  return <SoNoNavegador><Controlled /></SoNoNavegador>
+  return <SoNoNavegador><TelaDeControlados /></SoNoNavegador>
 }

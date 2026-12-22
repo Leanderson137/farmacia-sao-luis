@@ -14,7 +14,7 @@ interface CampanhaRepository extends JpaRepository<CampanhaEntity, UUID> {
     /** Campanha com o nome do produto ou da categoria. */
     String CAMPANHA = """
         SELECT c.id::text AS id, c.name,
-          c.discount_percent::float8 AS "discountPercent",
+          c.discount_percent::numeric AS "discountPercent",
           c.product_id::text AS "productId", p.name AS "productName",
           c.category_id::text AS "categoryId", cat.name AS "categoryName",
           c.starts_at AS "startsAt", c.ends_at AS "endsAt", c.active,
@@ -38,7 +38,7 @@ interface CampanhaRepository extends JpaRepository<CampanhaEntity, UUID> {
 
     /** A campanha ativa de maior desconto para o produto ou a categoria dele. */
     @NativeQuery("""
-        SELECT id::text AS id, name, discount_percent::float8 AS "discountPercent"
+        SELECT id::text AS id, name, discount_percent::numeric AS "discountPercent"
         FROM sales_campaigns
         WHERE active = TRUE AND starts_at <= NOW() AND ends_at > NOW()
           AND (product_id = CAST(:produto AS uuid) OR category_id = CAST(:categoria AS uuid))

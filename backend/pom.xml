@@ -20,6 +20,7 @@
         <java.version>21</java.version>
         <spring-modulith.version>2.1.1</spring-modulith.version>
         <poi.version>5.4.1</poi.version>
+        <springdoc.version>3.0.3</springdoc.version>
     </properties>
 
     <dependencyManagement>
@@ -75,6 +76,13 @@
             <optional>true</optional>
         </dependency>
 
+        <!-- Documentação da API (Swagger): /documentacao -->
+        <dependency>
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
+        </dependency>
+
         <!-- Testes: usam um banco próprio (TEST_DATABASE_URL), que é APAGADO a cada execução. -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -100,6 +108,17 @@
                             <artifactId>lombok</artifactId>
                         </path>
                     </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- Os testes registram em target/logs-dos-testes e não ligam as rotinas automáticas (backup, alertas...). -->
+                    <environmentVariables>
+                        <LOG_DIR>target/logs-dos-testes</LOG_DIR>
+                        <ROTINAS>desligadas</ROTINAS>
+                    </environmentVariables>
                 </configuration>
             </plugin>
             <plugin>

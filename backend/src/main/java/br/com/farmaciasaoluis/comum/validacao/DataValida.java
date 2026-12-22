@@ -31,7 +31,6 @@ public @interface DataValida {
 
     Class<? extends Payload>[] payload() default {};
 
-
     class Validador implements ConstraintValidator<DataValida, String> {
         private String campo;
 

@@ -4,6 +4,7 @@ import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
+import java.math.BigDecimal;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;
@@ -29,19 +30,19 @@ public @interface Valor {
 
     Class<? extends Payload>[] payload() default {};
 
-    class Validador implements ConstraintValidator<Valor, Double> {
-        private double min;
-        private double max;
+    class Validador implements ConstraintValidator<Valor, BigDecimal> {
+        private BigDecimal min;
+        private BigDecimal max;
 
         @Override
         public void initialize(Valor regra) {
-            min = regra.min();
-            max = regra.max();
+            min = BigDecimal.valueOf(regra.min());
+            max = BigDecimal.valueOf(regra.max());
         }
 
         @Override
-        public boolean isValid(Double valor, ConstraintValidatorContext contexto) {
-            return valor == null || (Double.isFinite(valor) && valor >= min && valor <= max);
+        public boolean isValid(BigDecimal valor, ConstraintValidatorContext contexto) {
+            return valor == null || (valor.compareTo(min) >= 0 && valor.compareTo(max) <= 0);
         }
     }
 }

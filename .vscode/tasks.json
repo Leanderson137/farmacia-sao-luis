@@ -2,13 +2,50 @@
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "Farmácia: iniciar projeto",
+      "label": "Farmácia: desenvolver (npm run dev)",
+      "detail": "Ctrl+Shift+B: liga a API e as telas e abre o navegador em Vendas; desliga antes o sistema do ícone, se estiver ligado",
       "type": "shell",
       "command": "npm run dev",
       "options": {
         "cwd": "${workspaceFolder}"
       },
       "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "Farmácia: ligar para uso na loja (npm run loja)",
+      "detail": "Versão final, mais rápida: gera de novo só o que mudou e abre o navegador",
+      "type": "shell",
+      "command": "npm run loja",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "Farmácia: rodar os testes (npm test)",
+      "detail": "Testes do backend (banco TEST_DATABASE_URL, que é apagado) e do frontend",
+      "type": "shell",
+      "command": "npm test",
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "group": {
+        "kind": "test",
+        "isDefault": true
+      },
       "presentation": {
         "reveal": "always",
         "panel": "dedicated"

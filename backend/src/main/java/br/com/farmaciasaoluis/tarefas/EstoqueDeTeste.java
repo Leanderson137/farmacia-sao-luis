@@ -1,5 +1,6 @@
 package br.com.farmaciasaoluis.tarefas;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
@@ -15,7 +16,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.estoque.Estoque;
 
 /**
@@ -57,7 +58,7 @@ public class EstoqueDeTeste {
     }
 
     /** Um produto sorteado para o estoque de teste. */
-    record Produto(String id, String name, Double salePrice) {
+    record Produto(String id, String name, BigDecimal salePrice) {
     }
 
     /** Um lote de teste com saldo. */
@@ -100,7 +101,7 @@ public class EstoqueDeTeste {
     static int quantityFor(String id, int salt, double price) {
         double r = seeded(id, salt);
         double scale = price > 40 ? 0.6 : 1;
-        java.util.function.BiFunction<Integer, Integer, Integer> q = (min, max) -> Math.max(1, (int) Numeros.arredondar(pick(id, salt + 1, min, max) * scale));
+        java.util.function.BiFunction<Integer, Integer, Integer> q = (min, max) -> Math.max(1, (int) Math.round(pick(id, salt + 1, min, max) * scale));
         if (r < 0.05) return pick(id, salt + 1, 1, 4);
         if (r < 0.25) return pick(id, salt + 1, 5, 15);
         if (r < 0.9) return Math.max(20, q.apply(20, 40));
@@ -127,7 +128,7 @@ public class EstoqueDeTeste {
         for (Map.Entry<String, Integer> quota : QUOTAS.entrySet()) {
             // Produtos de varejo com código de barras real e preço; ordem "aleatória" estável pelo hash do id.
             chosen.addAll(jdbc.sql("""
-                SELECT p.id::text AS id, p.name, p.sale_price::float8 AS sale_price
+                SELECT p.id::text AS id, p.name, p.sale_price AS sale_price
                 FROM products p JOIN categories c ON c.id = p.category_id
                 WHERE c.name = :categoria AND p.barcode ~ '^[0-9]{13}$' AND p.sale_price BETWEEN 3 AND 80
                   AND p.name !~* '(\\mAMP\\M|\\mFA\\M|\\mBOLS|SER PREENC|HOSP|\\mINJ|\\mSOL INJ|FR-AMP|BOLSA)'
@@ -141,13 +142,13 @@ public class EstoqueDeTeste {
         System.out.println("Lançando estoque de teste em " + chosen.size() + " produtos de " + QUOTAS.size() + " categorias...");
         String stamp = LocalDate.now(ZoneOffset.UTC).toString().replace("-", "").substring(2);
         long[] stats = new long[5]; // lots, units, belowMinimum, expiringSoon, expired
-        double[] value = {0};
+        BigDecimal[] value = {BigDecimal.ZERO};
         for (int start = 0; start < chosen.size(); start += BATCH) {
             List<Produto> batch = chosen.subList(start, Math.min(start + BATCH, chosen.size()));
             transacao.executeWithoutResult(estado -> {
                 for (Produto product : batch) {
                     String id = product.id();
-                    double price = product.salePrice();
+                    double price = product.salePrice().doubleValue();
                     int lotCount = seeded(id, 10) < 0.55 ? 1 : seeded(id, 10) < 0.85 ? 2 : 3;
                     int productUnits = 0;
                     for (int n = 0; n < lotCount; n++) {
@@ -155,14 +156,14 @@ public class EstoqueDeTeste {
                         // O primeiro lote leva as situações especiais (vencido, perto de vencer); os outros são normais.
                         int days = n == 0 ? daysFor(id, salt) : pick(id, salt + 2, 300, 900);
                         int quantity = n == 0 ? quantityFor(id, salt + 4, price) : pick(id, salt + 5, 3, price > 40 ? 8 : 15);
-                        double unitCost = Math.max(0.01, Numeros.arredondar(price * (0.55 + seeded(id, salt + 6) * 0.25) * 100) / 100);
+                        BigDecimal unitCost = Dinheiro.reais(Math.max(1, Math.round(price * (0.55 + seeded(id, salt + 6) * 0.25) * 100)));
                         // A data entra no número do lote: dá para remover e lançar de novo outro dia sem conflito de validade.
                         String lotNumber = PREFIX + stamp + "-" + id.substring(0, 5).toUpperCase(Locale.ROOT) + (char) ('A' + n);
                         estoque.receiveIntoLot(new Estoque.ReceiveIntoLot(id, lotNumber, addDays(days - 730), addDays(days),
                             quantity, unitCost, userId, "entry", null, null, "manual", null, REASON));
                         stats[0]++;
                         stats[1] += quantity;
-                        value[0] += quantity * unitCost;
+                        value[0] = value[0].add(Dinheiro.vezes(unitCost, quantity));
                         productUnits += quantity;
                         if (n == 0 && days < 0) stats[4]++;
                         else if (n == 0 && days <= 60) stats[3]++;

@@ -3,6 +3,7 @@ package br.com.farmaciasaoluis.anvisa.importacao;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -29,7 +30,7 @@ import br.com.farmaciasaoluis.comum.erro.ApiException;
 
 /**
  * Leitura de planilhas .xlsx. Cada linha vem como lista de valores por coluna (A = posição 0), com
- * null nas células vazias: texto (String), número (Double), verdadeiro/falso (Boolean) e, na leitura completa,
+ * null nas células vazias: texto (String), número (BigDecimal), verdadeiro/falso (Boolean) e, na leitura completa,
  * datas (LocalDate) quando a célula está formatada como data.
  */
 final class Planilhas {
@@ -141,7 +142,7 @@ final class Planilhas {
         private Object valueOf(String raw) {
             if (cellType == null || "n".equals(cellType)) {
                 try {
-                    return Double.parseDouble(raw);
+                    return new BigDecimal(raw.trim());
                 } catch (NumberFormatException e) {
                     return raw;
                 }

@@ -1,8 +1,8 @@
 'use client'
 
-import SoNoNavegador from '@/app/SoNoNavegador'
-import Purchases from '@/screens/compras/Purchases'
+import { SoNoNavegador } from '@/comum/layout/SoNoNavegador'
+import { TelaDeCompras } from '@/modulos/compras'
 
 export default function Page() {
-  return <SoNoNavegador><Purchases /></SoNoNavegador>
+  return <SoNoNavegador><TelaDeCompras /></SoNoNavegador>
 }

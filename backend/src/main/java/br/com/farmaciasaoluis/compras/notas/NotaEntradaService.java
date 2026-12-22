@@ -1,6 +1,7 @@
 package br.com.farmaciasaoluis.compras.notas;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -21,7 +22,7 @@ import br.com.farmaciasaoluis.compras.notas.dto.NotaEntradaResponse;
 import br.com.farmaciasaoluis.compras.pedidos.PedidoCompraService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.estoque.Estoque;
 import br.com.farmaciasaoluis.financeiro.Financeiro;
 
@@ -58,7 +59,7 @@ class NotaEntradaService {
     }
 
     /** Uma parcela a pagar já conferida. */
-    private record Parcela(String vencimento, double valor) {
+    private record Parcela(String vencimento, BigDecimal valor) {
     }
 
     /**
@@ -73,11 +74,10 @@ class NotaEntradaService {
             }
         }
         long produtosCentavos = 0;
-        for (NotaEntradaRequest.Item item : dados.items()) produtosCentavos += (long) Numeros.arredondar(item.quantity() * item.unitCost() * 100);
+        for (NotaEntradaRequest.Item item : dados.items()) produtosCentavos += Dinheiro.centavos(Dinheiro.vezes(item.unitCost(), item.quantity()));
         if (produtosCentavos <= 0) throw new ApiException("O valor dos produtos da nota deve ser maior que zero.");
-        long totalCentavos = produtosCentavos + Numeros.paraCentavos(dados.freight()) + Numeros.paraCentavos(dados.otherCosts()) - Numeros.paraCentavos(dados.discount());
+        long totalCentavos = produtosCentavos + Dinheiro.centavos(dados.freight()) + Dinheiro.centavos(dados.otherCosts()) - Dinheiro.centavos(dados.discount());
         if (totalCentavos < 0) throw new ApiException("O desconto não pode ser maior que o valor da nota.");
-        double fator = (double) totalCentavos / produtosCentavos;
 
         FornecedorService.FornecedorAtivo fornecedor = fornecedores.ativo(dados.supplierId())
             .orElseThrow(() -> new ApiException("Fornecedor não encontrado ou inativo.", 404));
@@ -90,11 +90,11 @@ class NotaEntradaService {
         nota.setSerie(dados.invoiceSeries());
         nota.setChaveDeAcesso(dados.invoiceKey());
         nota.setEmissao(LocalDate.parse(dados.issueDate()));
-        nota.setTotalDosProdutos(new BigDecimal(Numeros.deCentavos(produtosCentavos)));
-        nota.setFrete(BigDecimal.valueOf(dados.freight()));
-        nota.setOutrasDespesas(BigDecimal.valueOf(dados.otherCosts()));
-        nota.setDesconto(BigDecimal.valueOf(dados.discount()));
-        nota.setTotal(new BigDecimal(Numeros.deCentavos(totalCentavos)));
+        nota.setTotalDosProdutos(Dinheiro.reais(produtosCentavos));
+        nota.setFrete(dados.freight());
+        nota.setOutrasDespesas(dados.otherCosts());
+        nota.setDesconto(dados.discount());
+        nota.setTotal(Dinheiro.reais(totalCentavos));
         nota.setObservacao(dados.notes());
         nota.setCriadoPor(usuarioId);
         String notaId = repository.saveAndFlush(nota).getId().toString();
@@ -102,7 +102,8 @@ class NotaEntradaService {
         String usuario = usuarioId.toString();
         Map<String, Integer> recebidoPorProduto = new LinkedHashMap<>();
         for (NotaEntradaRequest.Item item : dados.items()) {
-            double custoFinal = Numeros.casas(item.unitCost() * fator, 4);
+            BigDecimal custoFinal = item.unitCost().multiply(BigDecimal.valueOf(totalCentavos))
+                .divide(BigDecimal.valueOf(produtosCentavos), 4, RoundingMode.HALF_UP);
             Estoque.Received lote = estoque.receiveIntoLot(new Estoque.ReceiveIntoLot(item.productId(), item.lotNumber(),
                 item.manufactureDate(), item.expirationDate(), item.quantity(), custoFinal, usuario,
                 "purchase", dados.supplierId(), notaId, "goods_receipt", notaId, "NF " + dados.invoiceNumber() + " - " + fornecedor.nome()));
@@ -111,8 +112,8 @@ class NotaEntradaService {
             linha.setProdutoId(UUID.fromString(item.productId()));
             linha.setLoteId(UUID.fromString(lote.lotId()));
             linha.setQuantidade(item.quantity());
-            linha.setCustoNaNota(BigDecimal.valueOf(item.unitCost()));
-            linha.setCustoFinal(BigDecimal.valueOf(custoFinal));
+            linha.setCustoNaNota(item.unitCost());
+            linha.setCustoFinal(custoFinal);
             nota.getItens().add(linha);
             recebidoPorProduto.merge(item.productId(), item.quantity(), Integer::sum);
         }
@@ -124,12 +125,12 @@ class NotaEntradaService {
         if (dados.installments() != null && !dados.installments().isEmpty()) {
             for (NotaEntradaRequest.Parcela parcela : dados.installments()) parcelas.add(new Parcela(parcela.dueDate(), parcela.amount()));
         } else {
-            parcelas.add(new Parcela(Datas.somaDias(dados.issueDate(), fornecedor.prazoDePagamentoDias()), totalCentavos / 100.0));
+            parcelas.add(new Parcela(Datas.somaDias(dados.issueDate(), fornecedor.prazoDePagamentoDias()), Dinheiro.reais(totalCentavos)));
         }
-        long somaDasParcelas = parcelas.stream().mapToLong(parcela -> Numeros.paraCentavos(parcela.valor())).sum();
+        long somaDasParcelas = parcelas.stream().mapToLong(parcela -> Dinheiro.centavos(parcela.valor())).sum();
         if (totalCentavos > 0 && somaDasParcelas != totalCentavos) {
-            throw new ApiException("A soma das parcelas (R$ " + Numeros.formatar(somaDasParcelas / 100.0, 2)
-                + ") deve ser igual ao total da nota (R$ " + Numeros.formatar(totalCentavos / 100.0, 2) + ").");
+            throw new ApiException("A soma das parcelas (R$ " + Dinheiro.reais(somaDasParcelas)
+                + ") deve ser igual ao total da nota (R$ " + Dinheiro.reais(totalCentavos) + ").");
         }
         if (totalCentavos > 0) {
             String compras = financeiro.chartAccountId("purchases");
@@ -144,7 +145,7 @@ class NotaEntradaService {
         Map<String, Object> registro = new LinkedHashMap<>();
         registro.put("invoiceNumber", dados.invoiceNumber());
         registro.put("supplierId", dados.supplierId());
-        registro.put("total", totalCentavos / 100.0);
+        registro.put("total", Dinheiro.reais(totalCentavos));
         registro.put("items", dados.items().size());
         auditoria.registrar(usuarioId, "create", "goods_receipt", notaId, null, registro);
         return buscar(notaId);

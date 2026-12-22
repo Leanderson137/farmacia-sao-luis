@@ -1,5 +1,7 @@
 package br.com.farmaciasaoluis.compras.notas.dto;
 
+import java.math.BigDecimal;
+
 /** Um produto da nota, com o lote em que entrou. landedUnitCost = custo com frete, despesas e desconto rateados. */
 public record NotaEntradaItemResponse(
     String id,
@@ -9,7 +11,7 @@ public record NotaEntradaItemResponse(
     String lotNumber,
     String expirationDate,
     Integer quantity,
-    Double invoiceUnitCost,
-    Double landedUnitCost,
-    Double total) {
+    BigDecimal invoiceUnitCost,
+    BigDecimal landedUnitCost,
+    BigDecimal total) {
 }

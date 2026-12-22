@@ -2,11 +2,12 @@
 //   node scripts/backend.mjs run                     liga a API (mvnw spring-boot:run)
 //   node scripts/backend.mjs package                 gera o .jar em backend/target (sem rodar os testes)
 //   node scripts/backend.mjs test                    roda os testes
+//   node scripts/backend.mjs contrato                atualiza frontend/contrato/openapi.json (usa o banco de teste)
 //   node scripts/backend.mjs start                   liga o .jar gerado pelo build
 //   node scripts/backend.mjs tarefa <nome> [opções]  tarefa de manutenção, ex.: tarefa zerarDados --yes
 //   node scripts/backend.mjs <qualquer coisa>        repassa ao Maven, ex.: clean
 import { spawn } from 'node:child_process'
-import { createWriteStream, existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 const backend = path.resolve(import.meta.dirname, '..', 'backend')
@@ -27,6 +28,10 @@ switch (acao) {
     break
   case 'test':
     commandArgs = ['test']
+    break
+  case 'contrato':
+    commandArgs = ['-Dtest=ContratoDaApiTest', 'test']
+    process.env.ATUALIZAR_CONTRATO = 'sim'
     break
   case 'tarefa': {
     const [nome, ...opcoes] = resto
@@ -52,15 +57,12 @@ switch (acao) {
   }
   default:
     if (!acao) {
-      console.error('Uso: node scripts/backend.mjs run | package | test | start | tarefa <nome> [opções]')
+      console.error('Uso: node scripts/backend.mjs run | package | test | contrato | start | tarefa <nome> [opções]')
       process.exit(1)
     }
     commandArgs = [acao, ...resto].map(arg)
 }
 
-// A saída também fica gravada em backend/ultima-execucao.log, para conferir depois o que aconteceu.
-const log = createWriteStream(path.join(backend, 'ultima-execucao.log'))
-const child = spawn(command, commandArgs, { cwd: backend, stdio: ['inherit', 'pipe', 'pipe'], shell: windows })
-child.stdout.on('data', (chunk) => { process.stdout.write(chunk); log.write(chunk) })
-child.stderr.on('data', (chunk) => { process.stderr.write(chunk); log.write(chunk) })
-child.on('exit', (code) => log.end(() => process.exit(code ?? 1)))
+// O que o sistema registra fica em backend/logs (um arquivo por dia).
+const child = spawn(command, commandArgs, { cwd: backend, stdio: 'inherit', shell: windows })
+child.on('exit', (code) => process.exit(code ?? 1))

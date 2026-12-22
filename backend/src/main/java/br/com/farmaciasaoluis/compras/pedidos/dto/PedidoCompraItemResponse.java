@@ -1,13 +1,17 @@
 package br.com.farmaciasaoluis.compras.pedidos.dto;
 
+import java.math.BigDecimal;
+
+import org.jspecify.annotations.Nullable;
+
 /** Um produto do pedido: quanto foi pedido, quanto já chegou e o custo. */
 public record PedidoCompraItemResponse(
     String id,
     String productId,
     String productName,
-    String barcode,
+    @Nullable String barcode,
     Integer quantity,
     Integer receivedQuantity,
-    Double unitCost,
-    Double total) {
+    BigDecimal unitCost,
+    BigDecimal total) {
 }

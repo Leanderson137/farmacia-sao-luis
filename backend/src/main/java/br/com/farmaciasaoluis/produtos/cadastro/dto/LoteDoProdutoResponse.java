@@ -1,17 +1,20 @@
 package br.com.farmaciasaoluis.produtos.cadastro.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Um lote do produto, na tela de detalhe. status: active, expiring_soon, expired ou discarded. */
 public record LoteDoProdutoResponse(
     String id,
     String lotNumber,
-    String manufactureDate,
+    @Nullable String manufactureDate,
     String expirationDate,
     Integer quantity,
-    Double unitCost,
+    BigDecimal unitCost,
     String status,
     Instant receivedAt,
-    String supplierName,
-    String supplierLegalName) {
+    @Nullable String supplierName,
+    @Nullable String supplierLegalName) {
 }

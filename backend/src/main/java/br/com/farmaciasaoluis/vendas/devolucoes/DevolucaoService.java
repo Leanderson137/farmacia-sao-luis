@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.configuracoes.NotasFiscais;
 import br.com.farmaciasaoluis.estoque.Estoque;
 import br.com.farmaciasaoluis.financeiro.Financeiro;
@@ -71,7 +71,7 @@ class DevolucaoService {
             for (VendaItemEntity item : itens) pedidos.add(new Pedido(item.getId().toString(), item.getQuantidade(), tudoVolta));
         } else {
             if (dados.items() == null || dados.items().isEmpty() || dados.items().size() > 500) {
-                throw new ApiException("Adicione pelo menos 1 item em itens da devolução.");
+                throw new ApiException("Escolha pelo menos um item para devolver.");
             }
             for (DevolucaoRequest.Item item : dados.items()) {
                 if (item == null) throw new ApiException("Um dos itens não pertence a esta venda.");
@@ -90,7 +90,7 @@ class DevolucaoService {
         String numeroDaVenda = venda.getNumero().toString();
 
         long reembolso = 0;
-        double custoDevolvido = 0;
+        BigDecimal custoDevolvido = BigDecimal.ZERO;
         for (Pedido pedido : pedidos) {
             VendaItemEntity item = itens.stream().filter(i -> i.getId().toString().equals(pedido.itemDaVendaId())).findFirst()
                 .orElseThrow(() -> new ApiException("Um dos itens não pertence a esta venda."));
@@ -103,20 +103,20 @@ class DevolucaoService {
                 throw new ApiException("A quantidade devolvida é maior que a quantidade disponível para devolução.");
             }
             boolean volta = pedido.voltaAoEstoque() && !estoque.vencidoOuDescartado(item.getLoteId().toString());
-            long linha = Numeros.paraCentavos(item.getTotalDaLinha().doubleValue());
-            long jaReembolsado = (long) Numeros.arredondar((double) linha * jaDevolvida / vendida);
-            long valor = quantidade == vendida - jaDevolvida ? linha - jaReembolsado : (long) Numeros.arredondar((double) linha * quantidade / vendida);
+            long linha = Dinheiro.centavos(item.getTotalDaLinha());
+            long jaReembolsado = Dinheiro.proporcao(linha, jaDevolvida, vendida);
+            long valor = quantidade == vendida - jaDevolvida ? linha - jaReembolsado : Dinheiro.proporcao(linha, quantidade, vendida);
             reembolso += valor;
             item.setQuantidadeDevolvida(jaDevolvida + quantidade);
             DevolucaoItemEntity devolvido = new DevolucaoItemEntity();
             devolvido.setDevolucao(devolucao);
             devolvido.setItemDaVendaId(item.getId());
             devolvido.setQuantidade(quantidade);
-            devolvido.setValor(new BigDecimal(Numeros.deCentavos(valor)));
+            devolvido.setValor(Dinheiro.reais(valor));
             devolvido.setVoltouAoEstoque(volta);
             devolucao.getItens().add(devolvido);
             if (volta) {
-                custoDevolvido += item.getCustoUnitario().doubleValue() * quantidade;
+                custoDevolvido = custoDevolvido.add(Dinheiro.vezes(item.getCustoUnitario(), quantidade));
                 estoque.applyStockChange(Estoque.StockChange.of(item.getLoteId().toString(), quantidade, "sale_return", usuarioId.toString())
                     .reason((cancelamento ? "Cancelamento" : "Devolução") + " da venda #" + numeroDaVenda).ref("sale_return", devolucaoId));
             }
@@ -133,8 +133,8 @@ class DevolucaoService {
         vendas.saveAndFlush(venda);
 
         financeiro.registrarReembolso(vendaId, numeroDaVenda, devolucaoId, dados.refundMethod(), reembolso, usuarioId.toString());
-        devolucao.setValorReembolsado(new BigDecimal(Numeros.deCentavos(reembolso)));
-        devolucao.setCustoDevolvido(BigDecimal.valueOf(Numeros.casas(custoDevolvido, 4)));
+        devolucao.setValorReembolsado(Dinheiro.reais(reembolso));
+        devolucao.setCustoDevolvido(Dinheiro.custo(custoDevolvido));
         repository.saveAndFlush(devolucao);
         if (cancelamento) notasFiscais.dispensar(vendaId);
 
@@ -143,8 +143,8 @@ class DevolucaoService {
         registro.put("returnNumber", devolucao.getNumero());
         registro.put("reason", dados.reason());
         registro.put("refundMethod", dados.refundMethod());
-        registro.put("refund", reembolso / 100.0);
+        registro.put("refund", Dinheiro.reais(reembolso));
         auditoria.registrar(usuarioId, cancelamento ? "sale_cancel" : "sale_return", "sale", vendaId, null, registro);
-        return new DevolucaoResponse(devolucao.getNumero(), situacao, reembolso / 100.0);
+        return new DevolucaoResponse(devolucao.getNumero(), situacao, Dinheiro.reais(reembolso));
     }
 }

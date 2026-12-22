@@ -28,7 +28,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 import br.com.farmaciasaoluis.anvisa.importacao.dto.ImportacaoResponse;
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
-import br.com.farmaciasaoluis.comum.util.Numeros;
 import br.com.farmaciasaoluis.comum.util.Textos;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -44,7 +43,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 class ImportacaoService {
 
-    private static final double ALIQUOTA_PADRAO = 20; // Ceará, desde 01/01/2024 (Lei 18.305/2023)
+    private static final BigDecimal ALIQUOTA_PADRAO = BigDecimal.valueOf(20); // Ceará, desde 01/01/2024 (Lei 18.305/2023)
     private static final int LOTE = 2000;
 
     private final ImportacaoRepository repository;
@@ -65,8 +64,8 @@ class ImportacaoService {
      */
     ImportacaoResponse importar(byte[] arquivo, String nomeDoArquivo, String aliquotaInformada, UUID usuarioId) {
         if (arquivo == null || arquivo.length == 0) throw new ApiException("Envie o arquivo.");
-        double aliquota = aliquotaInformada == null || aliquotaInformada.isEmpty() ? ALIQUOTA_PADRAO : Numeros.de(aliquotaInformada.replaceFirst(",", "."));
-        if (!Double.isFinite(aliquota) || aliquota < 0 || aliquota > 30) throw new ApiException("Alíquota de ICMS inválida.");
+        BigDecimal aliquota = aliquotaInformada == null || aliquotaInformada.isEmpty() ? ALIQUOTA_PADRAO : numero(aliquotaInformada.replace(".", ","));
+        if (aliquota == null || aliquota.signum() < 0 || aliquota.compareTo(BigDecimal.valueOf(30)) > 0) throw new ApiException("Alíquota de ICMS inválida.");
         String nome = nomeDoArquivo == null ? "" : nomeDoArquivo.length() > 200 ? nomeDoArquivo.substring(0, 200) : nomeDoArquivo;
         if (nome.isEmpty()) nome = "arquivo";
         if (Planilhas.isZip(arquivo)) return listaDePrecos(arquivo, nome, aliquota, usuarioId);
@@ -77,7 +76,7 @@ class ImportacaoService {
 
     // ------------------------------------------------------------------ lista de preços da CMED (.xlsx)
 
-    private ImportacaoResponse listaDePrecos(byte[] arquivo, String nome, double aliquota, UUID usuarioId) {
+    private ImportacaoResponse listaDePrecos(byte[] arquivo, String nome, BigDecimal aliquota, UUID usuarioId) {
         List<Map<String, Object>> linhas = new ArrayList<>();
         Set<String> vistos = new HashSet<>();
         String[] publicadaEm = {null};
@@ -120,7 +119,7 @@ class ImportacaoService {
                     String numeros = c == null ? "" : c.replaceAll("\\D", "");
                     return numeros.matches("^\\d{8,14}$") ? numeros : null;
                 };
-                Double pmc = numero(primeiro(coluna.apply("PMC " + rotulo + " %"), coluna.apply("PMC " + rotulo + "%")));
+                BigDecimal pmc = numero(primeiro(coluna.apply("PMC " + rotulo + " %"), coluna.apply("PMC " + rotulo + "%")));
                 if (pmc != null) temPmc[0] = true;
                 String substancia = limpo(coluna.apply("SUBSTÂNCIA"));
                 String cnpj = limpo(coluna.apply("CNPJ"));
@@ -290,13 +289,13 @@ class ImportacaoService {
         }
     }
 
-    private void registrar(String tipo, String nome, int quantidade, String publicadaEm, Double aliquota, UUID usuarioId) {
+    private void registrar(String tipo, String nome, int quantidade, String publicadaEm, BigDecimal aliquota, UUID usuarioId) {
         ImportacaoEntity importacao = repository.findById(tipo).orElseGet(ImportacaoEntity::new);
         importacao.setTipo(tipo);
         importacao.setArquivo(nome);
         importacao.setLinhas(quantidade);
         importacao.setPublicadaEm(publicadaEm);
-        importacao.setAliquotaDeIcms(aliquota == null ? null : BigDecimal.valueOf(aliquota));
+        importacao.setAliquotaDeIcms(aliquota);
         importacao.setImportadaEm(OffsetDateTime.now());
         importacao.setImportadaPor(usuarioId);
         repository.saveAndFlush(importacao);

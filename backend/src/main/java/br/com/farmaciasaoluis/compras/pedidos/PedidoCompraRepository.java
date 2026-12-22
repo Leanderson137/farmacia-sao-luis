@@ -19,7 +19,7 @@ interface PedidoCompraRepository extends JpaRepository<PedidoCompraEntity, UUID>
     String PEDIDO = """
         SELECT o.id::text AS id, o.order_number::text AS "orderNumber", o.supplier_id::text AS "supplierId",
           COALESCE(s.trade_name, s.legal_name) AS "supplierName", o.status, o.expected_date::text AS "expectedDate",
-          o.notes, o.total::float8 AS total, o.created_at AS "createdAt", u.name AS "createdByName",
+          o.notes, o.total::numeric AS total, o.created_at AS "createdAt", u.name AS "createdByName",
           (SELECT COUNT(*)::int FROM purchase_order_items i WHERE i.purchase_order_id = o.id) AS "itemCount"
         FROM purchase_orders o JOIN suppliers s ON s.id = o.supplier_id JOIN users u ON u.id = o.created_by
         """;
@@ -35,8 +35,8 @@ interface PedidoCompraRepository extends JpaRepository<PedidoCompraEntity, UUID>
 
     @NativeQuery("""
         SELECT i.id::text AS id, i.product_id::text AS "productId", p.name AS "productName", p.barcode,
-          i.quantity, i.received_quantity AS "receivedQuantity", i.unit_cost::float8 AS "unitCost",
-          (i.quantity * i.unit_cost)::float8 AS total
+          i.quantity, i.received_quantity AS "receivedQuantity", i.unit_cost::numeric AS "unitCost",
+          (i.quantity * i.unit_cost)::numeric AS total
         FROM purchase_order_items i JOIN products p ON p.id = i.product_id
         WHERE i.purchase_order_id = CAST(:id AS uuid) ORDER BY p.name""")
     List<PedidoCompraItemResponse> itens(String id);

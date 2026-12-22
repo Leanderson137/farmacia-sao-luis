@@ -1,6 +1,5 @@
 package br.com.farmaciasaoluis.financeiro.contas;
 
-import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +35,7 @@ class ContaFinanceiraService {
         ContaFinanceiraEntity conta = new ContaFinanceiraEntity();
         conta.setNome(dados.name());
         conta.setTipo(dados.kind());
-        conta.setSaldoInicial(BigDecimal.valueOf(dados.openingBalance()));
+        conta.setSaldoInicial(dados.openingBalance());
         String id = repository.saveAndFlush(conta).getId().toString();
         Map<String, Object> registro = new LinkedHashMap<>();
         registro.put("name", dados.name());

@@ -1,0 +1,49 @@
+/* Contas e extrato */
+.fin-accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.fin-account {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px 18px;
+  border: 1px solid var(--stk-line);
+  border-radius: 16px;
+  background: #fff;
+  text-align: left;
+  color: var(--ink);
+  transition: border-color 0.12s, background-color 0.12s;
+}
+.fin-account:hover { border-color: #cfc9bc; }
+.fin-account.active { border-color: var(--stk-pick-edge); background: var(--stk-pick); }
+.fin-account:focus-visible { outline: 3px solid rgba(47, 51, 151, 0.3); outline-offset: 2px; }
+.fin-account-kind { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 550; color: var(--muted); }
+.fin-account strong { font-size: 14.5px; font-weight: 640; }
+.fin-account .fin-big { font-size: 25px; }
+.fin-account.add {
+  align-items: center;
+  justify-content: center;
+  flex-direction: row;
+  gap: 8px;
+  border-style: dashed;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.fin-account.add:hover { color: var(--ink); background: #fff; }
+.fin-tx {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  min-height: 58px;
+  padding: 9px 20px;
+  border-top: 1px solid var(--stk-line-soft);
+}
+.fin-tx:first-child { border-top: 0; }
+.fin-tx-icon { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.fin-tx-icon.in { background: var(--blue-wash); color: var(--blue); }
+.fin-tx-icon.out { background: #fbeaea; color: var(--red); }
+.fin-tx-amount { font-size: 15px; font-weight: 680; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-tx-amount.in { color: var(--blue); }
+.fin-tx-amount.out { color: var(--red); }

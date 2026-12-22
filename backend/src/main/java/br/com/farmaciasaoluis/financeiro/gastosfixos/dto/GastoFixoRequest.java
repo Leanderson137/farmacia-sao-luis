@@ -1,9 +1,11 @@
 package br.com.farmaciasaoluis.financeiro.gastosfixos.dto;
 
+import java.math.BigDecimal;
+
 import org.hibernate.validator.constraints.Range;
 
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.comum.validacao.DataValida;
 import br.com.farmaciasaoluis.comum.validacao.Formatos;
 import br.com.farmaciasaoluis.comum.validacao.Valor;
@@ -25,15 +27,15 @@ public record GastoFixoRequest(
     String description,
 
     @NotNull(message = "Selecione a categoria.")
-    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválido.")
+    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválida.")
     String chartAccountId,
 
     @Pattern(regexp = Formatos.UUID, message = "O fornecedor é inválido.")
     String supplierId,
 
     @NotNull(message = "Informe o valor mensal.")
-    @Valor(min = 0.01, message = "O valor mensal deve estar entre 0.01 e 100000000.")
-    Double amount,
+    @Valor(min = 0.01, message = "O valor mensal deve estar entre 0,01 e 100.000.000.")
+    BigDecimal amount,
 
     @NotNull(message = "Informe o dia do vencimento.")
     @Range(min = 1, max = 31, message = "O dia do vencimento deve ser um número inteiro entre 1 e 31.")
@@ -50,7 +52,7 @@ public record GastoFixoRequest(
     public GastoFixoRequest {
         startsOn = Datas.dia(startsOn);
         endsOn = Datas.dia(endsOn);
-        amount = Numeros.centavos(amount);
+        amount = Dinheiro.valor(amount);
         variableAmount = Boolean.TRUE.equals(variableAmount);
     }
 }

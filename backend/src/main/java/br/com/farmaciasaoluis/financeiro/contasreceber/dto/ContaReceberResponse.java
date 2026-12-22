@@ -1,27 +1,30 @@
 package br.com.farmaciasaoluis.financeiro.contasreceber.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Conta a receber. amount = grossAmount − feeAmount. status: open, partial, received ou cancelled. */
 public record ContaReceberResponse(
     String id,
     String description,
-    String customerId,
-    String customerName,
+    @Nullable String customerId,
+    @Nullable String customerName,
     String chartAccountId,
     String chartAccountName,
-    String method,
+    @Nullable String method,
     String competenceDate,
     String dueDate,
-    Double grossAmount,
-    Double feeAmount,
-    Double amount,
-    Double receivedAmount,
-    Double openAmount,
+    BigDecimal grossAmount,
+    BigDecimal feeAmount,
+    BigDecimal amount,
+    BigDecimal receivedAmount,
+    BigDecimal openAmount,
     Boolean overdue,
     String status,
-    String saleId,
-    String saleNumber,
-    String notes,
+    @Nullable String saleId,
+    @Nullable String saleNumber,
+    @Nullable String notes,
     Instant createdAt) {
 }

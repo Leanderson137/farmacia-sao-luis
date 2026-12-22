@@ -24,8 +24,8 @@ public interface ContaPagarRepository extends JpaRepository<ContaPagarEntity, UU
           COALESCE(s.trade_name, s.legal_name) AS "supplierName", p.chart_account_id::text AS "chartAccountId",
           c.name AS "chartAccountName", p.document_number AS "documentNumber",
           p.competence_date::text AS "competenceDate", p.due_date::text AS "dueDate",
-          p.amount::float8 AS amount, p.paid_amount::float8 AS "paidAmount",
-          (p.amount - p.paid_amount)::float8 AS "openAmount",
+          p.amount::numeric AS amount, p.paid_amount::numeric AS "paidAmount",
+          (p.amount - p.paid_amount)::numeric AS "openAmount",
           CASE WHEN p.status IN ('open', 'partial') AND p.due_date < CURRENT_DATE THEN TRUE ELSE FALSE END AS overdue,
           p.status, p.installment_number::int AS "installmentNumber", p.installment_total::int AS "installmentTotal",
           p.goods_receipt_id::text AS "goodsReceiptId", p.notes, p.created_at AS "createdAt",
@@ -51,8 +51,8 @@ public interface ContaPagarRepository extends JpaRepository<ContaPagarEntity, UU
 
     /** As parcelas geradas por uma nota de entrada, por vencimento. */
     @NativeQuery("""
-        SELECT id::text AS id, description, due_date::text AS "dueDate", amount::float8 AS amount,
-          paid_amount::float8 AS "paidAmount", status
+        SELECT id::text AS id, description, due_date::text AS "dueDate", amount::numeric AS amount,
+          paid_amount::numeric AS "paidAmount", status
         FROM payables WHERE goods_receipt_id = CAST(:nota AS uuid) ORDER BY due_date""")
     List<Financeiro.ParcelaDaNota> parcelasDaNota(String nota);
 

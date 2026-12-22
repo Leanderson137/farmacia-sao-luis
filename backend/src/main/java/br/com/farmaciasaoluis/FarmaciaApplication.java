@@ -3,7 +3,6 @@ package br.com.farmaciasaoluis;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Sistema da Farmácia São Luís: um monólito modular dividido por área do negócio.
@@ -13,7 +12,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
  * Com ela (npm run tarefa -- estoqueTeste, zerarDados...) roda só a tarefa pedida e sai.
  */
 @SpringBootApplication
-@EnableScheduling
 public class FarmaciaApplication {
 
     public static void main(String[] args) {

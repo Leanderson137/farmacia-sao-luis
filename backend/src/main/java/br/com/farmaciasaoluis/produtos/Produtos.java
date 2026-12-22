@@ -1,5 +1,6 @@
 package br.com.farmaciasaoluis.produtos;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -31,8 +32,8 @@ public class Produtos {
         this.json = json;
     }
 
-    /** O que o caixa precisa saber do produto. salePrice em texto, como gravado (ex.: "8.90"). */
-    public record ProdutoParaVenda(String id, String name, String categoryId, String salePrice, boolean requiresPrescription,
+    /** O que o caixa precisa saber do produto. */
+    public record ProdutoParaVenda(String id, String name, String categoryId, BigDecimal salePrice, boolean requiresPrescription,
                                    boolean retainsPrescription, String controlList, boolean active) {
     }
 
@@ -57,10 +58,10 @@ public class Produtos {
      * entrada no estoque (nota de compra), que ativa o produto.
      */
     public record ProdutoDoCatalogo(String name, String activeIngredient, String concentration, String presentation, String manufacturer,
-                                    String sku, String barcode, String categoryId, Double salePrice, Double pmc, int minimumStock,
+                                    String sku, String barcode, String categoryId, BigDecimal salePrice, BigDecimal pmc, int minimumStock,
                                     int alertDaysBeforeExpiry, String anvisaRegistration, String drugType, String tarja, String controlList,
                                     boolean requiresPrescription, boolean retainsPrescription, String createdBy, String catalogGgrem,
-                                    Double catalogSalePrice) {
+                                    BigDecimal catalogSalePrice) {
     }
 
     /** Cadastra de uma vez (em lotes de 2000) os produtos vindos da tabela. */
@@ -126,7 +127,7 @@ public class Produtos {
     }
 
     private static ProdutoParaVenda paraVenda(ProdutoEntity p) {
-        return new ProdutoParaVenda(p.getId().toString(), p.getNome(), p.getCategoriaId().toString(), p.getPrecoVenda().toPlainString(),
+        return new ProdutoParaVenda(p.getId().toString(), p.getNome(), p.getCategoriaId().toString(), p.getPrecoVenda(),
             Boolean.TRUE.equals(p.getExigeReceita()), Boolean.TRUE.equals(p.getRetemReceita()), p.getListaDeControle(),
             Boolean.TRUE.equals(p.getAtivo()));
     }

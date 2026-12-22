@@ -1,0 +1,53 @@
+/* Financeiro — mesma linguagem do Estoque e do PDV: branco, linhas finas, azul para entrada e ação principal,
+   vermelho para saída e o que venceu, amarelo para o que é de hoje ou está escolhido. */
+
+.fin .bad, .fin-out { color: var(--red); }
+.fin-in { color: var(--blue); }
+.fin-note { margin: 0 0 14px; max-width: 80ch; font-size: 13.5px; line-height: 1.55; color: var(--muted); }
+.fin .stk-link.danger { color: var(--red); text-decoration-color: rgba(179, 20, 28, 0.35); }
+
+/* Valor grande */
+.fin-big {
+  font-size: 30px;
+  font-weight: 720;
+  font-stretch: 108%;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  line-height: 1.05;
+  color: var(--ink);
+}
+.fin-big-cur { font-size: 0.45em; font-weight: 600; letter-spacing: 0; margin-right: 0.2em; vertical-align: 0.75em; }
+.fin-big-dec { font-size: 0.6em; }
+.fin-big.in { color: var(--blue); }
+.fin-big.out { color: var(--red); }
+
+/* Faixa de resumo */
+.fin-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 18px;
+  background: #fff;
+  border: 1px solid var(--stk-line);
+  border-radius: 18px;
+}
+.fin-summary > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 18px 22px; }
+.fin-summary > div + div { border-left: 1px solid var(--stk-line-soft); }
+.fin-summary small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-summary small.bad { color: var(--red); font-weight: 600; }
+.fin-label { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+.fin-late strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+
+/* Cartões */
+.fin-card {
+  margin-bottom: 18px;
+  padding: 20px 22px;
+  background: #fff;
+  border: 1px solid var(--stk-line);
+  border-radius: 18px;
+}
+.fin-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.fin-card-head h3 { margin: 0; font-size: 17px; font-weight: 680; font-stretch: 106%; letter-spacing: -0.01em; }
+.fin-card-head p { margin: 4px 0 0; max-width: 70ch; font-size: 13.5px; color: var(--muted); }
+.fin-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.fin-two > .fin-card { margin-bottom: 18px; }

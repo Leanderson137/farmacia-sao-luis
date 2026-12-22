@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -14,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.financeiro.Financeiro;
 import br.com.farmaciasaoluis.financeiro.contaspagar.dto.AjusteRequest;
 import br.com.farmaciasaoluis.financeiro.contaspagar.dto.CancelamentoRequest;
@@ -67,7 +68,7 @@ public class ContaPagarService {
         conta.setNumeroDoDocumento(dados.documentNumber());
         conta.setCompetencia(LocalDate.parse(dados.competenceDate()));
         conta.setVencimento(LocalDate.parse(dados.dueDate()));
-        conta.setValor(BigDecimal.valueOf(dados.amount()));
+        conta.setValor(dados.amount());
         conta.setParcela((short) (dados.installmentNumber() != null ? dados.installmentNumber() : 1));
         conta.setTotalDeParcelas((short) (dados.installmentTotal() != null ? dados.installmentTotal() : 1));
         conta.setNotaDeEntradaId(dados.goodsReceiptId() == null ? null : UUID.fromString(dados.goodsReceiptId()));
@@ -81,16 +82,16 @@ public class ContaPagarService {
     ContasCriadasResponse cadastrar(ContaPagarRequest dados, UUID usuarioId) {
         String competencia = dados.competenceDate() != null ? dados.competenceDate() : dados.dueDate();
         int parcelas = dados.installments();
-        long totalCentavos = Numeros.paraCentavos(dados.amount());
+        long totalCentavos = Dinheiro.centavos(dados.amount());
         long resta = totalCentavos;
         List<String> ids = new ArrayList<>();
         for (int i = 0; i < parcelas; i++) {
-            long parte = i == parcelas - 1 ? resta : (long) Math.floor((double) totalCentavos / parcelas);
+            long parte = i == parcelas - 1 ? resta : totalCentavos / parcelas;
             resta -= parte;
             ids.add(inserir(new Financeiro.PayableInput(
                 parcelas > 1 ? dados.description() + " (" + (i + 1) + "/" + parcelas + ")" : dados.description(),
                 dados.supplierId(), dados.chartAccountId(), dados.documentNumber(), competencia,
-                Datas.somaMeses(dados.dueDate(), i), Numeros.de(Numeros.deCentavos(parte)), i + 1, parcelas, null, dados.notes()), usuarioId));
+                Datas.somaMeses(dados.dueDate(), i), Dinheiro.reais(parte), i + 1, parcelas, null, dados.notes()), usuarioId));
         }
         Map<String, Object> registro = new LinkedHashMap<>();
         registro.put("description", dados.description());
@@ -109,15 +110,15 @@ public class ContaPagarService {
         if ("paid".equals(conta.getStatus()) || "cancelled".equals(conta.getStatus())) {
             throw new ApiException("Esta conta já está quitada ou cancelada.", 409);
         }
-        long valorCentavos = Numeros.paraCentavos(conta.getValor().doubleValue());
-        long emAberto = valorCentavos - Numeros.paraCentavos(conta.getValorPago().doubleValue());
-        double valor = dados.amount() == null ? emAberto / 100.0 : dados.amount();
-        if (Numeros.paraCentavos(valor) > emAberto) throw new ApiException("O valor pago é maior que o saldo em aberto.");
-        long pagoCentavos = Numeros.paraCentavos(conta.getValorPago().doubleValue()) + Numeros.paraCentavos(valor);
-        conta.setValorPago(new BigDecimal(Numeros.deCentavos(pagoCentavos)));
+        long valorCentavos = Dinheiro.centavos(conta.getValor());
+        long emAberto = valorCentavos - Dinheiro.centavos(conta.getValorPago());
+        BigDecimal valor = Objects.requireNonNullElseGet(dados.amount(), () -> Dinheiro.reais(emAberto));
+        if (Dinheiro.centavos(valor) > emAberto) throw new ApiException("O valor pago é maior que o saldo em aberto.");
+        long pagoCentavos = Dinheiro.centavos(conta.getValorPago()) + Dinheiro.centavos(valor);
+        conta.setValorPago(Dinheiro.reais(pagoCentavos));
         conta.setStatus(Financeiro.statusFor(valorCentavos, pagoCentavos, "paid"));
         repository.saveAndFlush(conta);
-        LancamentoEntity saida = LancamentoService.novo(UUID.fromString(dados.accountId()), "out", BigDecimal.valueOf(valor),
+        LancamentoEntity saida = LancamentoService.novo(UUID.fromString(dados.accountId()), "out", valor,
             LancamentoService.meioDia(pagoEm), conta.getCategoriaId(), "Pagamento: " + conta.getDescricao(), usuarioId);
         saida.setContaPagarId(conta.getId());
         lancamentos.salvar(saida);
@@ -126,7 +127,7 @@ public class ContaPagarService {
         registro.put("paidAt", pagoEm);
         registro.put("account", dados.accountId());
         auditoria.registrar(usuarioId, "pay", "payable", id, null, registro);
-        return new ContaPagaResponse(id, pagoCentavos / 100.0);
+        return new ContaPagaResponse(id, Dinheiro.reais(pagoCentavos));
     }
 
     /** Cancela só se estiver em aberto e sem pagamentos. */
@@ -153,8 +154,8 @@ public class ContaPagarService {
         }
         Map<String, Object> antes = new LinkedHashMap<>();
         antes.put("status", conta.getStatus());
-        antes.put("paidAmount", conta.getValorPago().doubleValue());
-        conta.setValor(BigDecimal.valueOf(dados.amount()));
+        antes.put("paidAmount", conta.getValorPago());
+        conta.setValor(dados.amount());
         if (dados.dueDate() != null) conta.setVencimento(LocalDate.parse(dados.dueDate()));
         conta.setEstimada(false);
         repository.saveAndFlush(conta);

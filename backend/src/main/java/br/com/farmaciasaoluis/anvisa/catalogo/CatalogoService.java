@@ -1,5 +1,6 @@
 package br.com.farmaciasaoluis.anvisa.catalogo;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -88,17 +89,15 @@ class CatalogoService {
     Map<String, PrecoFabricaResponse> precosFabrica() {
         Map<String, PrecoFabricaResponse> precos = new LinkedHashMap<>();
         for (Object[] linha : repository.precosFabrica()) {
-            precos.put((String) linha[0], new PrecoFabricaResponse(((Number) linha[1]).doubleValue(), ((Number) linha[2]).doubleValue()));
+            precos.put((String) linha[0], new PrecoFabricaResponse((BigDecimal) linha[1], (BigDecimal) linha[2]));
         }
         return precos;
     }
 
     @Transactional
     CadastroEmMassaResponse cadastrarTodos(CadastroEmMassaRequest dados, UUID usuarioId) {
-        double estoqueMinimo = Objects.requireNonNullElse(dados.minimumStock(), 20.0);
-        double diasDeAlerta = Objects.requireNonNullElse(dados.alertDaysBeforeExpiry(), 15.0);
-        if (!inteiro(estoqueMinimo) || estoqueMinimo < 0) throw new ApiException("Estoque mínimo inválido.");
-        if (!inteiro(diasDeAlerta) || diasDeAlerta < 1) throw new ApiException("Dias de alerta de validade inválidos.");
+        int estoqueMinimo = Objects.requireNonNullElse(dados.minimumStock(), 20);
+        int diasDeAlerta = Objects.requireNonNullElse(dados.alertDaysBeforeExpiry(), 15);
         List<CatalogoItemResponse> lista = repository.listaCompleta();
         if (lista.isEmpty()) throw new ApiException("Importe a lista de preços da CMED antes de cadastrar os produtos.");
 
@@ -111,7 +110,7 @@ class CatalogoService {
         for (CatalogoItemResponse item : lista) {
             if (usados.ggrems().contains(item.ggrem())) continue;
             RascunhoResponse rascunho = RascunhoProduto.comRascunho(item, null).draft();
-            Double preco = item.pmc() != null ? item.pmc() : item.pf();
+            BigDecimal preco = item.pmc() != null ? item.pmc() : item.pf();
             boolean controlado = !RascunhoProduto.vazio(rascunho.controlList()) || "preta".equals(rascunho.tarja());
             String categoria = categorias.computeIfAbsent(
                 RascunhoProduto.categoria(item.therapeuticClass(), controlado && !"ANTIMICROBIANO".equals(rascunho.controlList())),
@@ -127,7 +126,7 @@ class CatalogoService {
             novos.add(new Produtos.ProdutoDoCatalogo(nome, RascunhoProduto.nuloSeVazio(rascunho.activeIngredient()),
                 RascunhoProduto.nuloSeVazio(rascunho.concentration()), RascunhoProduto.nuloSeVazio(rascunho.presentation()),
                 RascunhoProduto.nuloSeVazio(rascunho.manufacturer()), "CMED-" + item.ggrem(), codigo, categoria,
-                preco != null ? preco : 0.0, item.pmc(), (int) estoqueMinimo, (int) diasDeAlerta,
+                Objects.requireNonNullElse(preco, BigDecimal.ZERO), item.pmc(), estoqueMinimo, diasDeAlerta,
                 RascunhoProduto.nuloSeVazio(rascunho.anvisaRegistration()), RascunhoProduto.nuloSeVazio(rascunho.drugType()),
                 RascunhoProduto.nuloSeVazio(rascunho.tarja()), RascunhoProduto.nuloSeVazio(rascunho.controlList()),
                 rascunho.requiresPrescription(), rascunho.retainsPrescription(), usuarioId.toString(), item.ggrem(), preco));
@@ -138,9 +137,5 @@ class CatalogoService {
             estoqueMinimo, diasDeAlerta);
         auditoria.registrar(usuarioId, "bulk_create", "product", null, null, resumo);
         return resumo;
-    }
-
-    private static boolean inteiro(double valor) {
-        return Double.isFinite(valor) && valor == Math.floor(valor);
     }
 }

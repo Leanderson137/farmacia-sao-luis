@@ -4,14 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
 import java.io.ByteArrayOutputStream;
-import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -26,118 +20,32 @@ import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 import br.com.farmaciasaoluis.estoque.validade.AlertaService;
 import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * O caminho completo da farmácia pela API, do cadastro à DRE: os mesmos cenários dos testes do sistema anterior.
- * Usa o banco TEST_DATABASE_URL, que é apagado a cada execução.
+ * O caminho completo da farmácia pela API, do cadastro à DRE, numa ordem fixa: cada passo usa o que o anterior criou.
+ * Usa o banco TEST_DATABASE_URL, que é apagado antes.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
-class FluxoCompletoTest {
+class FluxoCompletoTest extends TesteDeApi {
 
     private static final Map<String, String> ids = new HashMap<>();
-    private static final JsonMapper json = JsonMapper.builder().build();
-    private static final HttpClient http = HttpClient.newHttpClient();
 
     @DynamicPropertySource
     static void banco(DynamicPropertyRegistry registry) {
-        BancoDeTeste.apagar();
-        registry.add("DATABASE_URL", BancoDeTeste::url);
-        registry.add("HOST", () -> "127.0.0.1");
+        bancoVazio(registry);
     }
-
-    @Value("${local.server.port}")
-    int port;
 
     @Autowired
     JdbcTemplate jdbc;
 
     @Autowired
     AlertaService alertas;
-
-    // ------------------------------------------------------------------ ajudantes
-
-    record Resp(int status, JsonNode body, byte[] raw) {
-    }
-
-    private Resp send(String method, String url, Object body, String contentType) {
-        try {
-            HttpRequest.BodyPublisher publisher = body == null ? HttpRequest.BodyPublishers.noBody()
-                : body instanceof byte[] bytes ? HttpRequest.BodyPublishers.ofByteArray(bytes)
-                : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body));
-            HttpRequest request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api" + url))
-                .header("Content-Type", contentType).method(method, publisher).build();
-            HttpResponse<byte[]> response = http.send(request, HttpResponse.BodyHandlers.ofByteArray());
-            JsonNode node = null;
-            String type = response.headers().firstValue("Content-Type").orElse("");
-            if (type.contains("json") && response.body().length > 0) node = json.readTree(response.body());
-            return new Resp(response.statusCode(), node, response.body());
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
-    private Resp get(String url) {
-        return send("GET", url, null, "application/json");
-    }
-
-    private Resp post(String url, Object body) {
-        return send("POST", url, body == null ? Map.of() : body, "application/json");
-    }
-
-    private Resp put(String url, Object body) {
-        return send("PUT", url, body, "application/json");
-    }
-
-    private Resp patch(String url, Object body) {
-        return send("PATCH", url, body, "application/json");
-    }
-
-    private Resp delete(String url) {
-        return send("DELETE", url, null, "application/json");
-    }
-
-    private Resp upload(String url, byte[] file) {
-        return send("POST", url, file, "application/octet-stream");
-    }
-
-    private static JsonNode ok(Resp response) {
-        return ok(response, 200);
-    }
-
-    private static JsonNode ok(Resp response, int status) {
-        if (response.status() != status) {
-            throw new AssertionError("Esperava " + status + ", recebeu " + response.status() + ": " + response.body());
-        }
-        return response.body();
-    }
-
-    private static String day(int offset) {
-        return LocalDate.now(ZoneOffset.UTC).plusDays(offset).toString();
-    }
-
-    private static JsonNode find(JsonNode array, Predicate<JsonNode> test) {
-        return StreamSupport.stream(array.spliterator(), false).filter(test).findFirst().orElse(null);
-    }
-
-    private static boolean any(JsonNode array, Predicate<JsonNode> test) {
-        return find(array, test) != null;
-    }
-
-    private static Map<String, Object> map(Object... pairs) {
-        Map<String, Object> out = new java.util.LinkedHashMap<>();
-        for (int i = 0; i < pairs.length; i += 2) out.put((String) pairs[i], pairs[i + 1]);
-        return out;
-    }
 
     // ------------------------------------------------------------------ configuração e cadastros
 

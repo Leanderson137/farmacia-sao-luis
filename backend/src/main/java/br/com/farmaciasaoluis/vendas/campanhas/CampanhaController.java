@@ -17,6 +17,7 @@ import br.com.farmaciasaoluis.comum.operador.Operador;
 import br.com.farmaciasaoluis.comum.web.MensagemResponse;
 import br.com.farmaciasaoluis.vendas.campanhas.dto.CampanhaRequest;
 import br.com.farmaciasaoluis.vendas.campanhas.dto.CampanhaResponse;
+import jakarta.validation.Valid;
 
 /** Campanhas de desconto (/api/campaigns). */
 @RestController
@@ -43,12 +44,12 @@ class CampanhaController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    CampanhaResponse cadastrar(@RequestBody CampanhaRequest dados) {
+    CampanhaResponse cadastrar(@Valid @RequestBody CampanhaRequest dados) {
         return campanhas.cadastrar(dados, operador.usuarioId());
     }
 
     @PutMapping("/{id}")
-    CampanhaResponse atualizar(@PathVariable String id, @RequestBody CampanhaRequest dados) {
+    CampanhaResponse atualizar(@PathVariable String id, @Valid @RequestBody CampanhaRequest dados) {
         return campanhas.atualizar(id, dados);
     }
 

@@ -1,19 +1,22 @@
 package br.com.farmaciasaoluis.vendas.venda.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Uma venda do histórico. */
 public record VendaResumoResponse(
     String id,
     String saleNumber,
-    String customerName,
-    String customerCpf,
-    Double total,
-    Double costTotal,
+    @Nullable String customerName,
+    @Nullable String customerCpf,
+    BigDecimal total,
+    BigDecimal costTotal,
     String status,
     Instant soldAt,
-    String paymentMethods,
+    @Nullable String paymentMethods,
     Integer productCount,
-    String fiscalStatus,
+    @Nullable String fiscalStatus,
     String sellerName) {
 }

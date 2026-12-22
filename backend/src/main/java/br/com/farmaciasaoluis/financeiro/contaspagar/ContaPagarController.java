@@ -32,7 +32,7 @@ import jakarta.validation.constraints.Pattern;
 @RequestMapping("/api/finance/payables")
 class ContaPagarController {
 
-    private static final String INVALIDA = "A conta a pagar é inválido.";
+    private static final String INVALIDA = "A conta a pagar é inválida.";
 
     private final ContaPagarService contas;
     private final Operador operador;

@@ -1,41 +1,44 @@
 package br.com.farmaciasaoluis.produtos.cadastro.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Produto com a categoria e o resumo dos lotes (saldo, valor parado, próxima validade), como as telas recebem. */
 public record ProdutoResponse(
     String id,
     String name,
-    String activeIngredient,
-    String concentration,
-    String presentation,
-    String manufacturer,
+    @Nullable String activeIngredient,
+    @Nullable String concentration,
+    @Nullable String presentation,
+    @Nullable String manufacturer,
     String sku,
-    String barcode,
+    @Nullable String barcode,
     String categoryId,
     String categoryName,
     String unitOfMeasure,
-    Double lastCost,
-    Double salePrice,
-    Double pmc,
+    BigDecimal lastCost,
+    BigDecimal salePrice,
+    @Nullable BigDecimal pmc,
     Integer minimumStock,
     Integer alertDaysBeforeExpiry,
-    String anvisaRegistration,
-    String drugType,
-    String tarja,
-    String controlList,
+    @Nullable String anvisaRegistration,
+    @Nullable String drugType,
+    @Nullable String tarja,
+    @Nullable String controlList,
     Boolean requiresPrescription,
     Boolean retainsPrescription,
-    String ncm,
-    String cest,
-    Integer taxOrigin,
+    @Nullable String ncm,
+    @Nullable String cest,
+    @Nullable Integer taxOrigin,
     Boolean active,
     Instant createdAt,
     Instant updatedAt,
     Integer availableQuantity,
     Integer expiredQuantity,
-    Double stockValue,
-    Double averageCost,
-    String nextExpiration,
+    BigDecimal stockValue,
+    @Nullable BigDecimal averageCost,
+    @Nullable String nextExpiration,
     Integer lotCount) {
 }

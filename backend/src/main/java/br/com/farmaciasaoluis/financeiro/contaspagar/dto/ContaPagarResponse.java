@@ -1,28 +1,31 @@
 package br.com.farmaciasaoluis.financeiro.contaspagar.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Conta a pagar. status: open, partial, paid ou cancelled; overdue = pendente e já vencida. */
 public record ContaPagarResponse(
     String id,
     String description,
-    String supplierId,
-    String supplierName,
+    @Nullable String supplierId,
+    @Nullable String supplierName,
     String chartAccountId,
     String chartAccountName,
-    String documentNumber,
+    @Nullable String documentNumber,
     String competenceDate,
     String dueDate,
-    Double amount,
-    Double paidAmount,
-    Double openAmount,
+    BigDecimal amount,
+    BigDecimal paidAmount,
+    BigDecimal openAmount,
     Boolean overdue,
     String status,
     Integer installmentNumber,
     Integer installmentTotal,
-    String goodsReceiptId,
-    String notes,
+    @Nullable String goodsReceiptId,
+    @Nullable String notes,
     Instant createdAt,
-    String recurringExpenseId,
+    @Nullable String recurringExpenseId,
     Boolean estimated) {
 }

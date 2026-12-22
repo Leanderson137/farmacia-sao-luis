@@ -1,5 +1,6 @@
 package br.com.farmaciasaoluis.produtos.cadastro;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,7 +32,7 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, UUID> {
         SELECT p.id::text AS id, p.name, p.active_ingredient AS "activeIngredient", p.concentration,
           p.presentation, p.manufacturer, p.sku, p.barcode, p.category_id::text AS "categoryId",
           c.name AS "categoryName", p.unit_of_measure AS "unitOfMeasure",
-          p.last_cost::float8 AS "lastCost", p.sale_price::float8 AS "salePrice", p.pmc::float8 AS pmc,
+          p.last_cost::numeric AS "lastCost", p.sale_price::numeric AS "salePrice", p.pmc::numeric AS pmc,
           p.minimum_stock AS "minimumStock", p.alert_days_before_expiry AS "alertDaysBeforeExpiry",
           p.anvisa_registration AS "anvisaRegistration", p.drug_type AS "drugType", p.tarja,
           p.control_list AS "controlList", p.requires_prescription AS "requiresPrescription",
@@ -39,8 +40,8 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, UUID> {
           p.active, p.created_at AS "createdAt", p.updated_at AS "updatedAt",
           COALESCE(s.available_quantity, 0)::int AS "availableQuantity",
           COALESCE(s.expired_quantity, 0)::int AS "expiredQuantity",
-          COALESCE(s.stock_value, 0)::float8 AS "stockValue",
-          COALESCE(s.average_cost, 0)::float8 AS "averageCost",
+          COALESCE(s.stock_value, 0)::numeric AS "stockValue",
+          COALESCE(s.average_cost, 0)::numeric AS "averageCost",
           s.next_expiration AS "nextExpiration",
           COALESCE(s.lot_count, 0)::int AS "lotCount"
         FROM products p
@@ -105,7 +106,7 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, UUID> {
             THEN translate(lower(x.name), 'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') LIKE CAST(:inicio AS text) END DESC,
           CASE WHEN :ordem = 'stock' THEN x."availableQuantity" > 0 END DESC,
           CASE WHEN :ordem = 'level' THEN x."lotCount" > 0 OR x."availableQuantity" > 0 END DESC,
-          CASE WHEN :ordem = 'level' THEN x."availableQuantity"::float8 / GREATEST(x."minimumStock", 1) END ASC,
+          CASE WHEN :ordem = 'level' THEN x."availableQuantity"::numeric / GREATEST(x."minimumStock", 1) END ASC,
           CASE WHEN :ordem = 'expiry' THEN x."nextExpiration" END ASC NULLS LAST,
           CASE WHEN :ordem = 'value' THEN x."stockValue" END DESC,
           x.name, x.sku
@@ -117,7 +118,7 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, UUID> {
     /** Totais da lista filtrada: quantos produtos, unidades válidas e valor a custo. */
     @NativeQuery("""
         SELECT COUNT(*)::int AS count, COALESCE(SUM(x."availableQuantity"), 0)::int AS units,
-          COALESCE(SUM(x."stockValue"), 0)::float8 AS value
+          COALESCE(SUM(x."stockValue"), 0)::numeric AS value
         FROM (""" + PRODUTO + FILTROS + ") x " + FILTROS_DO_SALDO)
     ProdutosResumoResponse resumir(String busca, String palavras, String categoria, String ativo, String situacao);
 
@@ -133,8 +134,8 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, UUID> {
           COUNT(*) FILTER (WHERE x.active AND x."controlList" IS NOT NULL)::int AS controlled,
           COUNT(*) FILTER (WHERE NOT x.active)::int AS inactive,
           COALESCE(SUM(x."availableQuantity") FILTER (WHERE x.active), 0)::int AS units,
-          COALESCE(SUM(x."stockValue") FILTER (WHERE x.active), 0)::float8 AS value,
-          COALESCE(SUM(x."availableQuantity" * x."salePrice") FILTER (WHERE x.active), 0)::float8 AS "saleValue"
+          COALESCE(SUM(x."stockValue") FILTER (WHERE x.active), 0)::numeric AS value,
+          COALESCE(SUM(x."availableQuantity" * x."salePrice") FILTER (WHERE x.active), 0)::numeric AS "saleValue"
         FROM (SELECT q.*, EXISTS (SELECT 1 FROM lots lw WHERE lw.product_id = q.id::uuid) AS worked
               FROM (""" + PRODUTO + FILTROS + ") q) x")
     ProdutosSituacoesResponse contarSituacoes(String busca, String palavras, String categoria, String ativo, String situacao);
@@ -148,7 +149,7 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, UUID> {
     /** Lotes do produto: os que ainda têm saldo primeiro, por validade. */
     @NativeQuery("""
         SELECT l.id::text AS id, l.lot_number AS "lotNumber", l.manufacture_date::text AS "manufactureDate",
-          l.expiration_date::text AS "expirationDate", l.quantity, l.unit_cost::float8 AS "unitCost",
+          l.expiration_date::text AS "expirationDate", l.quantity, l.unit_cost::numeric AS "unitCost",
          \s""" + Estoque.SITUACAO_DO_LOTE + """
          AS status, l.received_at AS "receivedAt",
           s.trade_name AS "supplierName", s.legal_name AS "supplierLegalName"
@@ -162,7 +163,7 @@ public interface ProdutoRepository extends JpaRepository<ProdutoEntity, UUID> {
     /** Toda entrada no estoque ativa o produto e guarda o último custo. */
     @Modifying(flushAutomatically = true)
     @NativeQuery("UPDATE products SET last_cost = :custo, active = TRUE, updated_at = NOW() WHERE id = :id")
-    int ativarComCusto(UUID id, double custo);
+    int ativarComCusto(UUID id, BigDecimal custo);
 
     /** Insere produtos a partir de uma lista JSON com as colunas da tabela products (cadastro em massa pela tabela da CMED). */
     @Modifying(flushAutomatically = true)

@@ -1,0 +1,9 @@
+/* Estilos da tela de vendas, na ordem em que valem (os últimos ajustam os primeiros em telas menores). */
+@import './pdv.css';
+@import './busca.css';
+@import './etapas.css';
+@import './perguntas.css';
+@import './item-atual.css';
+@import './cupom.css';
+@import './concluida.css';
+@import './telas-menores.css';

@@ -17,7 +17,7 @@ interface FornecedorRepository extends JpaRepository<FornecedorEntity, UUID> {
           s.state_registration AS "stateRegistration", s.phone, s.email, s.contact_name AS "contactName",
           s.lead_time_days AS "leadTimeDays", s.payment_terms_days AS "paymentTermsDays", s.notes, s.active,
           s.created_at AS "createdAt",
-          (SELECT COALESCE(SUM(p.amount - p.paid_amount), 0)::float8 FROM payables p
+          (SELECT COALESCE(SUM(p.amount - p.paid_amount), 0)::numeric FROM payables p
             WHERE p.supplier_id = s.id AND p.status IN ('open', 'partial')) AS "openPayables",
           (SELECT MAX(g.received_at) FROM goods_receipts g WHERE g.supplier_id = s.id AND g.status = 'posted') AS "lastPurchaseAt"
         FROM suppliers s

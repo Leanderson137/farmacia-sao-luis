@@ -16,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
-import br.com.farmaciasaoluis.comum.util.Numeros;
 import br.com.farmaciasaoluis.estoque.EntradaNoEstoque;
 import br.com.farmaciasaoluis.produtos.cadastro.dto.ProdutoDetalheResponse;
 import br.com.farmaciasaoluis.produtos.cadastro.dto.ProdutoFiltro;
@@ -63,10 +62,8 @@ class ProdutoService {
         long limite = Integer.MAX_VALUE;
         long pular = 0;
         if (!"all".equals(filtro.limit())) {
-            double pedido = filtro.limit() == null ? Double.NaN : Numeros.de(filtro.limit());
-            limite = (long) Math.min(Math.max(pedido == 0 || Double.isNaN(pedido) ? 500 : pedido, 1), 500);
-            double deslocamento = filtro.offset() == null ? Double.NaN : Numeros.de(filtro.offset());
-            pular = (long) Math.max(deslocamento == 0 || Double.isNaN(deslocamento) ? 0 : deslocamento, 0);
+            limite = filtro.limit() == null ? 500 : Math.clamp(Long.parseLong(filtro.limit()), 1, 500);
+            pular = Objects.requireNonNullElse(filtro.offset(), 0);
         }
         return repository.listar(b.busca(), b.palavras(), b.categoria(), b.ativo(), b.situacao(),
             inicio, Objects.requireNonNullElse(filtro.sort(), ""), limite, pular);
@@ -185,8 +182,8 @@ class ProdutoService {
         p.setCodigoInterno(d.sku());
         p.setCategoriaId(UUID.fromString(d.categoryId()));
         p.setUnidade(d.unitOfMeasure());
-        p.setPrecoVenda(decimal(d.salePrice()));
-        p.setPmc(decimal(d.pmc()));
+        p.setPrecoVenda(d.salePrice());
+        p.setPmc(d.pmc());
         p.setEstoqueMinimo(d.minimumStock());
         p.setDiasDeAlertaDeValidade(d.alertDaysBeforeExpiry());
         p.setTipoDeMedicamento(d.drugType());
@@ -229,7 +226,7 @@ class ProdutoService {
         return v;
     }
 
-    /** Os mesmos campos, como estão gravados (decimais e ids em texto, como o banco mostra). */
+    /** Os mesmos campos, como estão gravados. */
     private static Map<String, Object> valores(ProdutoEntity p) {
         Map<String, Object> v = new LinkedHashMap<>();
         v.put("name", p.getNome());
@@ -242,8 +239,8 @@ class ProdutoService {
         v.put("sku", p.getCodigoInterno());
         v.put("categoryId", p.getCategoriaId() == null ? null : p.getCategoriaId().toString());
         v.put("unitOfMeasure", p.getUnidade());
-        v.put("salePrice", texto(p.getPrecoVenda()));
-        v.put("pmc", texto(p.getPmc()));
+        v.put("salePrice", p.getPrecoVenda());
+        v.put("pmc", p.getPmc());
         v.put("minimumStock", p.getEstoqueMinimo());
         v.put("alertDaysBeforeExpiry", p.getDiasDeAlertaDeValidade());
         v.put("drugType", p.getTipoDeMedicamento());
@@ -260,15 +257,8 @@ class ProdutoService {
 
     /** Números comparam pelo valor (12.50 = 12.5); o resto, pelo texto (vazio = null). */
     private static boolean igual(Object antigo, Object novo) {
-        if (novo instanceof Number n && antigo != null) return Numeros.de(antigo) == n.doubleValue();
+        if (antigo instanceof BigDecimal a && novo instanceof BigDecimal b) return a.compareTo(b) == 0;
         return String.valueOf(antigo == null ? "" : antigo).equals(String.valueOf(novo == null ? "" : novo));
     }
 
-    private static BigDecimal decimal(Double valor) {
-        return valor == null ? null : BigDecimal.valueOf(valor);
-    }
-
-    private static String texto(BigDecimal valor) {
-        return valor == null ? null : valor.toPlainString();
-    }
 }

@@ -25,10 +25,10 @@ public record MovimentacaoRequest(
     @Size(max = 300, message = "A observação deve ter no máximo 300 caracteres.")
     String reason,
 
-    @Range(min = 0, max = 1_000_000_000, message = "A nova quantidade deve ser um número inteiro entre 0 e 1000000000.")
+    @Range(min = 0, max = 1_000_000_000, message = "A nova quantidade deve ser um número inteiro entre 0 e 1.000.000.000.")
     Integer newQuantity,
 
-    @Range(min = 1, max = 1_000_000_000, message = "A quantidade deve ser um número inteiro entre 1 e 1000000000.")
+    @Range(min = 1, max = 1_000_000_000, message = "A quantidade deve ser um número inteiro entre 1 e 1.000.000.000.")
     Integer quantity,
 
     @UmDe(value = {"vencimento", "avaria", "furto", "recolhimento", "outro"}, message = "O motivo da perda é inválido.")

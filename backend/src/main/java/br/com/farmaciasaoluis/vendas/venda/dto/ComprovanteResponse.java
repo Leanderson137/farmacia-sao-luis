@@ -1,7 +1,10 @@
 package br.com.farmaciasaoluis.vendas.venda.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+
+import org.jspecify.annotations.Nullable;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
 
@@ -11,26 +14,26 @@ public record ComprovanteResponse(
     List<Item> items,
     List<Pagamento> payments,
     List<Devolucao> returns,
-    Receita prescription) {
+    @Nullable Receita prescription) {
 
     public record Venda(
         String id,
         String saleNumber,
-        String customerName,
-        String customerCpf,
-        Double subtotal,
-        Double campaignDiscountTotal,
-        Double itemDiscountTotal,
-        Double saleDiscountTotal,
-        Double discountTotal,
-        Double total,
-        Double costTotal,
+        @Nullable String customerName,
+        @Nullable String customerCpf,
+        BigDecimal subtotal,
+        BigDecimal campaignDiscountTotal,
+        BigDecimal itemDiscountTotal,
+        BigDecimal saleDiscountTotal,
+        BigDecimal discountTotal,
+        BigDecimal total,
+        BigDecimal costTotal,
         String status,
         Instant soldAt,
-        String cancelReason,
-        Instant cancelledAt,
+        @Nullable String cancelReason,
+        @Nullable Instant cancelledAt,
         String sellerName,
-        String fiscalStatus) {
+        @Nullable String fiscalStatus) {
     }
 
     public record Item(
@@ -41,33 +44,33 @@ public record ComprovanteResponse(
         String expirationDate,
         Integer quantity,
         Integer returnedQuantity,
-        Double unitPrice,
-        Double unitCost,
-        String campaignName,
-        Double campaignDiscountAmount,
-        Double discountAmount,
-        Double saleDiscountAmount,
-        Double lineTotal) {
+        BigDecimal unitPrice,
+        BigDecimal unitCost,
+        @Nullable String campaignName,
+        BigDecimal campaignDiscountAmount,
+        BigDecimal discountAmount,
+        BigDecimal saleDiscountAmount,
+        BigDecimal lineTotal) {
     }
 
     public record Pagamento(
         String method,
-        Double amount,
-        Double amountReceived,
-        Double changeGiven,
+        BigDecimal amount,
+        BigDecimal amountReceived,
+        BigDecimal changeGiven,
         Integer installments,
-        String cardBrand,
-        String authorizationCode,
-        String nsu) {
+        @Nullable String cardBrand,
+        @Nullable String authorizationCode,
+        @Nullable String nsu) {
     }
 
-    public record Devolucao(String returnNumber, String kind, String reason, String refundMethod, Double refundAmount,
+    public record Devolucao(String returnNumber, String kind, String reason, String refundMethod, BigDecimal refundAmount,
                             Instant createdAt, String userName) {
     }
 
     public record Receita(
         String prescriptionType,
-        String prescriptionNumber,
+        @Nullable String prescriptionNumber,
         String issueDate,
         String prescriberName,
         String prescriberCouncil,

@@ -24,7 +24,7 @@ interface InventarioRepository extends JpaRepository<InventarioEntity, UUID> {
           ic.started_at AS "startedAt", su.name AS "startedByName", ic.closed_at AS "closedAt", cu.name AS "closedByName",
           (SELECT COUNT(*)::int FROM inventory_count_items i WHERE i.inventory_count_id = ic.id) AS "itemCount",
           (SELECT COUNT(*)::int FROM inventory_count_items i WHERE i.inventory_count_id = ic.id AND i.counted_quantity IS NOT NULL) AS "countedCount",
-          (SELECT COALESCE(SUM((i.counted_quantity - i.system_quantity) * i.unit_cost), 0)::float8 FROM inventory_count_items i
+          (SELECT COALESCE(SUM((i.counted_quantity - i.system_quantity) * i.unit_cost), 0)::numeric FROM inventory_count_items i
             WHERE i.inventory_count_id = ic.id AND i.counted_quantity IS NOT NULL) AS "differenceValue"
         FROM inventory_counts ic
         JOIN users su ON su.id = ic.started_by
@@ -42,7 +42,7 @@ interface InventarioRepository extends JpaRepository<InventarioEntity, UUID> {
     @NativeQuery("""
         SELECT i.id::text AS id, i.lot_id::text AS "lotId", p.id::text AS "productId", p.name AS "productName", p.barcode,
           l.lot_number AS "lotNumber", l.expiration_date::text AS "expirationDate", i.system_quantity AS "systemQuantity",
-          i.counted_quantity AS "countedQuantity", i.unit_cost::float8 AS "unitCost",
+          i.counted_quantity AS "countedQuantity", i.unit_cost::numeric AS "unitCost",
           CASE WHEN i.counted_quantity IS NULL THEN NULL ELSE i.counted_quantity - i.system_quantity END AS difference
         FROM inventory_count_items i JOIN lots l ON l.id = i.lot_id JOIN products p ON p.id = l.product_id
         WHERE i.inventory_count_id = CAST(:id AS uuid) ORDER BY p.name, l.expiration_date""")

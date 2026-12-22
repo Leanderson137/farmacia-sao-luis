@@ -1,0 +1,22 @@
+/* Com a etapa da receita são cinco passos: em telas menores só o passo atual mostra o nome. */
+@media (max-width: 1500px) {
+  .pdv-steps.many li:not(.current) .pdv-step-text { display: none; }
+  .pdv-steps.many li::after { margin: 0 10px; }
+}
+@media (max-width: 1280px) {
+  .pdv-stage { padding-inline: 28px; }
+  .pdv-steps li::after { margin: 0 8px; min-width: 10px; }
+  .pdv-steps button { gap: 6px; }
+  .pdv-step-number { width: 22px; height: 22px; font-size: 11px; }
+  .pdv-step-text { font-size: 12.5px; }
+  .pdv-question h3 { font-size: 28px; }
+}
+@media (max-width: 1100px) {
+  .pdv { grid-template-columns: 1fr; height: auto; }
+  .pdv-results { max-height: 36vh; }
+  .pdv-checkout { grid-template-columns: 1fr; }
+  .pdv-receipt { border-left: 0; border-top: 1px solid #ece9e1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pdv * { transition: none !important; }
+}

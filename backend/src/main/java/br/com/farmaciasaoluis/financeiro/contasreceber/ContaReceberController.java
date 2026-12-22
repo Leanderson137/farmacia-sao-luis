@@ -54,7 +54,7 @@ class ContaReceberController {
     }
 
     @PostMapping("/{id}/receive")
-    ContaRecebidaResponse receber(@PathVariable @Pattern(regexp = Formatos.UUID, message = "A conta a receber é inválido.") String id,
+    ContaRecebidaResponse receber(@PathVariable @Pattern(regexp = Formatos.UUID, message = "A conta a receber é inválida.") String id,
                                   @Valid @RequestBody RecebimentoRequest dados) {
         return contas.receber(id, dados, operador.usuarioId());
     }

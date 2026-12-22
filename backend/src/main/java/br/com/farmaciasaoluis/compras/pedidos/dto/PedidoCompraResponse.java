@@ -1,6 +1,9 @@
 package br.com.farmaciasaoluis.compras.pedidos.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Pedido de compra. status: draft, sent, partial, received ou cancelled. */
 public record PedidoCompraResponse(
@@ -9,9 +12,9 @@ public record PedidoCompraResponse(
     String supplierId,
     String supplierName,
     String status,
-    String expectedDate,
-    String notes,
-    Double total,
+    @Nullable String expectedDate,
+    @Nullable String notes,
+    BigDecimal total,
     Instant createdAt,
     String createdByName,
     Integer itemCount) {

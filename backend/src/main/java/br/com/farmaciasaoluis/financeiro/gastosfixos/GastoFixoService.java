@@ -108,16 +108,16 @@ public class GastoFixoService {
     GastosFixosResponse listar() {
         generate();
         List<GastoFixoResponse> itens = repository.listar();
-        double totalMensal = 0;
-        double emAbertoNoMes = 0;
+        BigDecimal totalMensal = BigDecimal.ZERO;
+        BigDecimal emAbertoNoMes = BigDecimal.ZERO;
         int pagosNoMes = 0;
         int ativos = 0;
         for (GastoFixoResponse item : itens) {
             if (!Boolean.TRUE.equals(item.active())) continue;
             ativos++;
-            totalMensal += item.amount();
+            totalMensal = totalMensal.add(item.amount());
             if ("paid".equals(item.currentStatus())) pagosNoMes++;
-            if ("open".equals(item.currentStatus()) || "partial".equals(item.currentStatus())) emAbertoNoMes += item.currentAmount();
+            if ("open".equals(item.currentStatus()) || "partial".equals(item.currentStatus())) emAbertoNoMes = emAbertoNoMes.add(item.currentAmount());
         }
         return new GastosFixosResponse(itens, new GastosFixosResponse.Resumo(totalMensal, ativos, pagosNoMes, emAbertoNoMes));
     }
@@ -185,7 +185,7 @@ public class GastoFixoService {
         g.setDescricao(d.description());
         g.setCategoriaId(UUID.fromString(d.chartAccountId()));
         g.setFornecedorId(d.supplierId() == null ? null : UUID.fromString(d.supplierId()));
-        g.setValor(BigDecimal.valueOf(d.amount()));
+        g.setValor(d.amount());
         g.setDiaDoVencimento(d.dueDay().shortValue());
         g.setValorVariavel(d.variableAmount());
         g.setInicio(inicioDoMes(inicio(d), 0));

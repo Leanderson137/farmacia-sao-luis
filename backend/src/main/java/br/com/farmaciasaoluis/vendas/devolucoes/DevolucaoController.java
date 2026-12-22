@@ -28,7 +28,7 @@ class DevolucaoController {
 
     @PostMapping("/api/sales/{id}/returns")
     @ResponseStatus(HttpStatus.CREATED)
-    DevolucaoResponse registrar(@PathVariable @Pattern(regexp = Formatos.UUID, message = "A venda é inválido.") String id,
+    DevolucaoResponse registrar(@PathVariable @Pattern(regexp = Formatos.UUID, message = "A venda é inválida.") String id,
                                 @Valid @RequestBody DevolucaoRequest dados) {
         return devolucoes.registrar(id, dados, operador.usuarioId());
     }

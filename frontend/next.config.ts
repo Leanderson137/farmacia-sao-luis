@@ -6,6 +6,8 @@ import type { NextConfig } from 'next'
  * No desenvolvimento, "npm run dev" abre as telas em http://127.0.0.1:5174 chamando a API na porta 5000.
  */
 const nextConfig: NextConfig = {
+  // O projeto tem um package-lock na raiz e outro aqui; as telas são só esta pasta.
+  turbopack: { root: import.meta.dirname },
   output: 'export',
   trailingSlash: true,
   images: { unoptimized: true },

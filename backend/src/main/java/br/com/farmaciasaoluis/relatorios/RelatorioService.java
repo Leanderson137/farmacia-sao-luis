@@ -1,6 +1,6 @@
 package br.com.farmaciasaoluis.relatorios;
 
-import java.util.ArrayList;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -51,8 +51,7 @@ class RelatorioService {
         Periodo p = periodo(filtro, 90);
         List<GiroResponse.Item> itens = repository.giro(p.inicio(), p.fim());
         List<GiroResponse.Item> parados = itens.stream().filter(i -> i.soldQuantity() == 0 && i.stockQuantity() > 0).toList();
-        double valorParado = 0;
-        for (GiroResponse.Item item : parados) valorParado += item.stockValue();
+        BigDecimal valorParado = parados.stream().map(GiroResponse.Item::stockValue).reduce(BigDecimal.ZERO, BigDecimal::add);
         return new GiroResponse(p.inicio(), p.fim(), itens.size(), parados.size(), valorParado, itens.subList(0, Math.min(300, itens.size())));
     }
 
@@ -60,14 +59,14 @@ class RelatorioService {
     ValorDoEstoqueResponse valorDoEstoque() {
         List<ValorDoEstoqueResponse.Categoria> categorias = repository.valorDoEstoquePorCategoria();
         long unidades = 0;
-        double custo = 0;
-        double venda = 0;
-        double vencido = 0;
+        BigDecimal custo = BigDecimal.ZERO;
+        BigDecimal venda = BigDecimal.ZERO;
+        BigDecimal vencido = BigDecimal.ZERO;
         for (ValorDoEstoqueResponse.Categoria c : categorias) {
             unidades += c.units();
-            custo += c.costValue();
-            venda += c.saleValue();
-            vencido += c.expiredValue();
+            custo = custo.add(c.costValue());
+            venda = venda.add(c.saleValue());
+            vencido = vencido.add(c.expiredValue());
         }
         return new ValorDoEstoqueResponse(categorias, new ValorDoEstoqueResponse.Total(unidades, custo, venda, vencido));
     }
@@ -82,15 +81,12 @@ class RelatorioService {
     PerdasResponse perdas(PeriodoFiltro filtro) {
         Periodo p = periodo(filtro, 90);
         List<PerdasResponse.Item> itens = repository.perdas(p.inicio(), p.fim());
-        Map<String, double[]> porMotivo = new LinkedHashMap<>();
+        Map<String, PerdasResponse.Motivo> porMotivo = new LinkedHashMap<>();
         for (PerdasResponse.Item item : itens) {
-            double[] soma = porMotivo.computeIfAbsent(item.lossReason(), k -> new double[2]);
-            soma[0] += item.quantity();
-            soma[1] += item.value();
+            porMotivo.merge(item.lossReason(), new PerdasResponse.Motivo(item.lossReason(), item.quantity(), item.value()),
+                (a, b) -> new PerdasResponse.Motivo(a.lossReason(), a.quantity() + b.quantity(), a.value().add(b.value())));
         }
-        List<PerdasResponse.Motivo> motivos = new ArrayList<>();
-        porMotivo.forEach((motivo, soma) -> motivos.add(new PerdasResponse.Motivo(motivo, soma[0], soma[1])));
-        return new PerdasResponse(p.inicio(), p.fim(), itens, motivos);
+        return new PerdasResponse(p.inicio(), p.fim(), itens, List.copyOf(porMotivo.values()));
     }
 
     /** Lotes vencidos ou a vencer nos próximos N dias (padrão 60). */

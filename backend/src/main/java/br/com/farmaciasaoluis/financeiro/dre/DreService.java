@@ -1,5 +1,7 @@
 package br.com.farmaciasaoluis.financeiro.dre;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -7,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.comum.erro.ApiException;
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.financeiro.dre.dto.DreFiltro;
 import br.com.farmaciasaoluis.financeiro.dre.dto.DreResponse;
 
@@ -40,25 +42,25 @@ class DreService {
 
         DreRepository.Vendas vendas = repository.vendas(inicio, fim);
         DreRepository.Devolucoes devolucoes = repository.devolucoes(inicio, fim);
-        double perdasDeEstoque = repository.perdasDeEstoque(inicio, fim);
-        double taxasDeCartao = repository.taxasDeCartao(inicio, fim);
+        BigDecimal perdasDeEstoque = repository.perdasDeEstoque(inicio, fim);
+        BigDecimal taxasDeCartao = repository.taxasDeCartao(inicio, fim);
         List<DreResponse.Detalhe> porConta = repository.porContaDoPlano(inicio, fim);
         java.util.function.ToLongFunction<String> soma = grupo -> porConta.stream()
-            .filter(d -> grupo.equals(d.dreGroup())).mapToLong(d -> Numeros.paraCentavos(d.amount())).sum();
+            .filter(d -> grupo.equals(d.dreGroup())).mapToLong(d -> Dinheiro.centavos(d.amount())).sum();
 
-        long receitaBruta = Numeros.paraCentavos(vendas.gross());
-        long descontos = Numeros.paraCentavos(vendas.discounts());
-        long devolvido = Numeros.paraCentavos(devolucoes.amount());
+        long receitaBruta = Dinheiro.centavos(vendas.gross());
+        long descontos = Dinheiro.centavos(vendas.discounts());
+        long devolvido = Dinheiro.centavos(devolucoes.amount());
         long impostos = soma.applyAsLong("deducoes");
         long receitaLiquida = receitaBruta - descontos - devolvido - impostos;
-        long cmv = (long) Numeros.arredondar((vendas.cost() - devolucoes.cost()) * 100);
+        long cmv = Dinheiro.centavos(vendas.cost().subtract(devolucoes.cost()));
         long lucroBruto = receitaLiquida - cmv;
-        long perdas = (long) Numeros.arredondar((perdasDeEstoque + devolucoes.lostCost()) * 100);
+        long perdas = Dinheiro.centavos(perdasDeEstoque.add(devolucoes.lostCost()));
         long pessoal = soma.applyAsLong("despesa_pessoal");
         long ocupacao = soma.applyAsLong("despesa_ocupacao");
         long administrativa = soma.applyAsLong("despesa_administrativa");
         long comercial = soma.applyAsLong("despesa_comercial");
-        long financeira = soma.applyAsLong("despesa_financeira") + Numeros.paraCentavos(taxasDeCartao);
+        long financeira = soma.applyAsLong("despesa_financeira") + Dinheiro.centavos(taxasDeCartao);
         long outras = soma.applyAsLong("outras_despesas");
         long outrasReceitas = soma.applyAsLong("receita_financeira") + soma.applyAsLong("outras_receitas");
         long despesas = pessoal + ocupacao + administrativa + comercial + financeira + outras;
@@ -66,34 +68,35 @@ class DreService {
         int quantidade = vendas.count();
 
         List<DreResponse.Linha> linhas = List.of(
-            linha("receita_bruta", "Receita bruta de vendas", reais(receitaBruta), 0, false),
-            linha("descontos", "(-) Descontos concedidos", -reais(descontos), 1, false),
-            linha("devolucoes", "(-) Devoluções de vendas", -reais(devolvido), 1, false),
-            linha("impostos", "(-) Impostos sobre vendas", -reais(impostos), 1, false),
-            linha("receita_liquida", "= Receita líquida", reais(receitaLiquida), 0, true),
-            linha("cmv", "(-) Custo das mercadorias vendidas (CMV)", -reais(cmv), 1, false),
-            linha("lucro_bruto", "= Lucro bruto", reais(lucroBruto), 0, true),
-            linha("perdas", "(-) Perdas e ajustes de estoque", -reais(perdas), 1, false),
-            linha("despesa_pessoal", "(-) Despesas com pessoal", -reais(pessoal), 1, false),
-            linha("despesa_ocupacao", "(-) Ocupação (aluguel, energia, água, internet)", -reais(ocupacao), 1, false),
-            linha("despesa_administrativa", "(-) Despesas administrativas", -reais(administrativa), 1, false),
-            linha("despesa_comercial", "(-) Despesas comerciais", -reais(comercial), 1, false),
-            linha("despesa_financeira", "(-) Despesas financeiras (inclui taxas de cartão)", -reais(financeira), 1, false),
-            linha("outras_despesas", "(-) Outras despesas", -reais(outras), 1, false),
-            linha("outras_receitas", "(+) Outras receitas e receitas financeiras", reais(outrasReceitas), 1, false),
-            linha("resultado", "= Resultado do período", reais(resultado), 0, true));
+            linha("receita_bruta", "Receita bruta de vendas", Dinheiro.reais(receitaBruta), 0, false),
+            linha("descontos", "(-) Descontos concedidos", Dinheiro.reais(-descontos), 1, false),
+            linha("devolucoes", "(-) Devoluções de vendas", Dinheiro.reais(-devolvido), 1, false),
+            linha("impostos", "(-) Impostos sobre vendas", Dinheiro.reais(-impostos), 1, false),
+            linha("receita_liquida", "= Receita líquida", Dinheiro.reais(receitaLiquida), 0, true),
+            linha("cmv", "(-) Custo das mercadorias vendidas (CMV)", Dinheiro.reais(-cmv), 1, false),
+            linha("lucro_bruto", "= Lucro bruto", Dinheiro.reais(lucroBruto), 0, true),
+            linha("perdas", "(-) Perdas e ajustes de estoque", Dinheiro.reais(-perdas), 1, false),
+            linha("despesa_pessoal", "(-) Despesas com pessoal", Dinheiro.reais(-pessoal), 1, false),
+            linha("despesa_ocupacao", "(-) Ocupação (aluguel, energia, água, internet)", Dinheiro.reais(-ocupacao), 1, false),
+            linha("despesa_administrativa", "(-) Despesas administrativas", Dinheiro.reais(-administrativa), 1, false),
+            linha("despesa_comercial", "(-) Despesas comerciais", Dinheiro.reais(-comercial), 1, false),
+            linha("despesa_financeira", "(-) Despesas financeiras (inclui taxas de cartão)", Dinheiro.reais(-financeira), 1, false),
+            linha("outras_despesas", "(-) Outras despesas", Dinheiro.reais(-outras), 1, false),
+            linha("outras_receitas", "(+) Outras receitas e receitas financeiras", Dinheiro.reais(outrasReceitas), 1, false),
+            linha("resultado", "= Resultado do período", Dinheiro.reais(resultado), 0, true));
         DreResponse.Indicadores indicadores = new DreResponse.Indicadores(
-            receitaLiquida > 0 ? Numeros.arredondar(((double) lucroBruto / receitaLiquida) * 10000) / 100 : 0.0,
-            receitaLiquida > 0 ? Numeros.arredondar(((double) resultado / receitaLiquida) * 10000) / 100 : 0.0,
-            quantidade > 0 ? Numeros.arredondar((double) (receitaBruta - descontos) / quantidade) / 100 : 0.0);
+            percentual(lucroBruto, receitaLiquida), percentual(resultado, receitaLiquida),
+            quantidade > 0 ? Dinheiro.reais(Dinheiro.proporcao(receitaBruta - descontos, 1, quantidade)) : BigDecimal.ZERO);
         return new DreResponse(inicio, fim, quantidade, linhas, indicadores, porConta);
     }
 
-    private static double reais(long centavos) {
-        return centavos / 100.0;
+    /** Quanto a parte representa do todo, em % com 2 casas (0 quando não houve receita). */
+    private static BigDecimal percentual(long parte, long todo) {
+        if (todo <= 0) return BigDecimal.ZERO;
+        return BigDecimal.valueOf(parte * 100).divide(BigDecimal.valueOf(todo), 2, RoundingMode.HALF_UP);
     }
 
-    private static DreResponse.Linha linha(String chave, String rotulo, double valor, int nivel, boolean total) {
+    private static DreResponse.Linha linha(String chave, String rotulo, BigDecimal valor, int nivel, boolean total) {
         return new DreResponse.Linha(chave, rotulo, valor, nivel, total ? Boolean.TRUE : null);
     }
 }

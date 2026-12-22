@@ -15,7 +15,7 @@ interface CatalogoRepository extends JpaRepository<CatalogoEntity, String> {
     String COLUNAS = """
         SELECT c.ggrem, c.ean1, c.ean2, c.ean3, c.registration, c.product_name AS "productName", c.presentation,
           c.substance, c.laboratory, c.therapeutic_class AS "therapeuticClass", c.product_type AS "productType",
-          c.price_regime AS "priceRegime", c.pf::float8 AS pf, c.pmc::float8 AS pmc, c.icms_rate::float8 AS "icmsRate",
+          c.price_regime AS "priceRegime", c.pf::numeric AS pf, c.pmc::numeric AS pmc, c.icms_rate::numeric AS "icmsRate",
           c.icms_exempt AS "icmsExempt", c.hospital_only AS "hospitalOnly", c.tarja, c.marketed_last_year AS "marketedLastYear",
           r.status AS "registrationStatus", r.expires_on AS "registrationExpiresOn", r.control_list AS "controlList"
         """;
@@ -40,7 +40,7 @@ interface CatalogoRepository extends JpaRepository<CatalogoEntity, String> {
 
     @NativeQuery("""
         SELECT kind, file_name AS "fileName", row_count AS "rowCount", published_at AS "publishedAt",
-          icms_rate::float8 AS "icmsRate", imported_at AS "importedAt", NULL::int AS "withPmc"
+          icms_rate::numeric AS "icmsRate", imported_at AS "importedAt", NULL::int AS "withPmc"
         FROM reference_imports""")
     List<SituacaoResponse.Importacao> importacoes();
 
@@ -72,7 +72,7 @@ interface CatalogoRepository extends JpaRepository<CatalogoEntity, String> {
 
     /** Preço Fábrica de cada produto da farmácia, pelo código de barras: id do produto, PF e alíquota de ICMS. */
     @NativeQuery("""
-        SELECT p.id::text, c.pf::float8, c.icms_rate::float8
+        SELECT p.id::text, c.pf::numeric, c.icms_rate::numeric
         FROM products p
         JOIN LATERAL (
           SELECT pf, icms_rate FROM medicine_catalog

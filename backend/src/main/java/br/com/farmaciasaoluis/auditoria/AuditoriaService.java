@@ -1,6 +1,7 @@
 package br.com.farmaciasaoluis.auditoria;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -44,20 +45,9 @@ public class AuditoriaService {
         registrar(usuarioId, acao, entidade, entidadeId, null, null);
     }
 
-
-
     @Transactional(readOnly = true)
     public List<AuditoriaResponse> listar(AuditoriaFiltro filtro) {
-        double pedido = filtro.limit() == null ? 200 : parse(filtro.limit());
-        int limite = (int) Math.min(Math.max(Double.isNaN(pedido) ? 200 : pedido, 1), 1000);
-        return repository.listar(filtro.entity(), filtro.entityId(), filtro.userId(), filtro.start(), filtro.end(), limite);
-    }
-
-    private static double parse(String texto) {
-        try {
-            return Double.parseDouble(texto);
-        } catch (NumberFormatException e) {
-            return Double.NaN;
-        }
+        return repository.listar(filtro.entity(), filtro.entityId(), filtro.userId(), filtro.start(), filtro.end(),
+            Objects.requireNonNullElse(filtro.limit(), 200));
     }
 }

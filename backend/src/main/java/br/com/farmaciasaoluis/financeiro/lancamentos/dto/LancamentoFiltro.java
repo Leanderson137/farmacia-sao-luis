@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Pattern;
 
 /** Filtros do extrato (parâmetros da URL): conta e período. */
 public record LancamentoFiltro(
-    @Pattern(regexp = Formatos.UUID, message = "A conta é inválido.")
+    @Pattern(regexp = Formatos.UUID, message = "A conta é inválida.")
     String accountId,
 
     @DataValida(campo = "A data inicial")

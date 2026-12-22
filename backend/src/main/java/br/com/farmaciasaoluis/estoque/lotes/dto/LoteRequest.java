@@ -1,7 +1,9 @@
 package br.com.farmaciasaoluis.estoque.lotes.dto;
 
+import java.math.BigDecimal;
+
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.comum.validacao.DataValida;
 import br.com.farmaciasaoluis.comum.validacao.Valor;
 import jakarta.validation.constraints.NotBlank;
@@ -22,13 +24,13 @@ public record LoteRequest(
     String expirationDate,
 
     @NotNull(message = "Informe o custo unitário.")
-    @Valor(message = "O custo unitário deve estar entre 0 e 100000000.")
-    Double unitCost) {
+    @Valor(message = "O custo unitário deve estar entre 0 e 100.000.000.")
+    BigDecimal unitCost) {
 
     public LoteRequest {
         lotNumber = lotNumber == null ? null : lotNumber.toUpperCase(java.util.Locale.ROOT);
         manufactureDate = Datas.dia(manufactureDate);
         expirationDate = Datas.dia(expirationDate);
-        unitCost = Numeros.casas(unitCost, 4);
+        unitCost = Dinheiro.custo(unitCost);
     }
 }

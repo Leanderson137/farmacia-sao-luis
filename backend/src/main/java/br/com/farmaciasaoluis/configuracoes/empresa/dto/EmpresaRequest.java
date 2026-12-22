@@ -74,7 +74,7 @@ public record EmpresaRequest(
     Integer nfceSeries,
 
     @NotNull(message = "Informe o próximo número da NFC-e.")
-    @Range(min = 1, max = 999_999_999, message = "O próximo número da NFC-e deve ser um número inteiro entre 1 e 999999999.")
+    @Range(min = 1, max = 999_999_999, message = "O próximo número da NFC-e deve ser um número inteiro entre 1 e 999.999.999.")
     Integer nfceNextNumber,
 
     @Size(max = 10, message = "O identificador do CSC deve ter no máximo 10 caracteres.")

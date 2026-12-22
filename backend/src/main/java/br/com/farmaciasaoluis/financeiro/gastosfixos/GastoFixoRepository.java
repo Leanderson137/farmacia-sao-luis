@@ -23,7 +23,7 @@ interface GastoFixoRepository extends JpaRepository<GastoFixoEntity, UUID> {
     @NativeQuery("""
         SELECT r.id::text AS id, r.description, r.chart_account_id::text AS "chartAccountId", c.name AS "chartAccountName",
           r.supplier_id::text AS "supplierId", COALESCE(s.trade_name, s.legal_name) AS "supplierName",
-          r.amount::float8 AS amount, r.due_day::int AS "dueDay", r.variable_amount AS "variableAmount",
+          r.amount::numeric AS amount, r.due_day::int AS "dueDay", r.variable_amount AS "variableAmount",
           r.starts_on::text AS "startsOn", r.ends_on::text AS "endsOn", r.active, r.notes,
           cur.id AS "currentPayableId", cur.status AS "currentStatus", cur.due_date AS "currentDueDate",
           cur.amount AS "currentAmount", cur.estimated AS "currentEstimated",
@@ -32,7 +32,7 @@ interface GastoFixoRepository extends JpaRepository<GastoFixoEntity, UUID> {
         JOIN chart_of_accounts c ON c.id = r.chart_account_id
         LEFT JOIN suppliers s ON s.id = r.supplier_id
         LEFT JOIN LATERAL (
-          SELECT p.id::text AS id, p.status, p.due_date::text AS due_date, p.amount::float8 AS amount, p.estimated
+          SELECT p.id::text AS id, p.status, p.due_date::text AS due_date, p.amount::numeric AS amount, p.estimated
           FROM payables p
           WHERE p.recurring_expense_id = r.id AND date_trunc('month', p.competence_date::timestamp) = date_trunc('month', CURRENT_DATE::timestamp)
           LIMIT 1

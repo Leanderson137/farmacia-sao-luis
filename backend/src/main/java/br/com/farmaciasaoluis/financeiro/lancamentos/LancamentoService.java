@@ -73,7 +73,7 @@ public class LancamentoService {
     @Transactional
     LancamentoCriadoResponse lancar(LancamentoRequest dados, UUID usuarioId) {
         OffsetDateTime quando = meioDia(dados.occurredAt() != null ? dados.occurredAt() : Datas.hojeUtc());
-        BigDecimal valor = BigDecimal.valueOf(dados.amount());
+        BigDecimal valor = dados.amount();
         UUID conta = UUID.fromString(dados.accountId());
         if ("transfer".equals(dados.kind())) {
             if (dados.targetAccountId() == null) throw new ApiException("Selecione a conta de destino.");

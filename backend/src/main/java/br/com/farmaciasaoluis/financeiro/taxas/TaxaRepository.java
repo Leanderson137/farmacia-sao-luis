@@ -11,7 +11,7 @@ import br.com.farmaciasaoluis.financeiro.taxas.dto.TaxaResponse;
 public interface TaxaRepository extends JpaRepository<TaxaEntity, String> {
 
     @NativeQuery("""
-        SELECT method, fee_percent::float8 AS "feePercent", settlement_days AS "settlementDays"
+        SELECT method, fee_percent::numeric AS "feePercent", settlement_days AS "settlementDays"
         FROM payment_method_settings ORDER BY ARRAY_POSITION(ARRAY['dinheiro','pix','debito','credito'], method)""")
     List<TaxaResponse> listar();
 }

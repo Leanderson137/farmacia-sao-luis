@@ -3,6 +3,7 @@ package br.com.farmaciasaoluis.config;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,6 +24,7 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
 
+import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -72,8 +75,15 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
         Path dir = frontendDir(env);
+        // O nome destes arquivos muda junto com o conteúdo: o navegador pode guardar para sempre.
+        registry.addResourceHandler("/_next/static/**")
+            .addResourceLocations(new FileSystemResource(dir + "/_next/static/"))
+            .setCacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable());
+        // As páginas têm sempre o mesmo endereço: o navegador pergunta a cada abertura se mudaram. Sem isto ele decide
+        // sozinho por quanto tempo guardar e mostra a versão antiga depois de uma atualização.
         registry.addResourceHandler("/**")
             .addResourceLocations(new FileSystemResource(dir.toString() + "/"))
+            .setCacheControl(CacheControl.noCache())
             .resourceChain(false)
             .addResolver(new PathResourceResolver() {
                 @Override
@@ -100,6 +110,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     /** Endereços /api que não existem, e a página inicial quando o frontend ainda não foi gerado. */
+    @Hidden
     @RestController
     static class Fallback {
 
@@ -118,7 +129,7 @@ public class WebConfig implements WebMvcConfigurer {
         public ResponseEntity<?> home() throws IOException {
             Path index = frontendDir(env).resolve("index.html");
             if (Files.isReadable(index)) {
-                return ResponseEntity.ok().header("Content-Type", "text/html; charset=utf-8").body(Files.readString(index));
+                return ResponseEntity.ok().cacheControl(CacheControl.noCache()).header("Content-Type", "text/html; charset=utf-8").body(Files.readString(index));
             }
             return ResponseEntity.ok(Map.of("message", "API Farmácia São Luís funcionando."));
         }

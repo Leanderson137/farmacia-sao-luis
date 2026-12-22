@@ -10,12 +10,7 @@ import org.springframework.beans.factory.InitializingBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Aplica as migrações do banco (src/main/resources/db/migration) ao iniciar, com o Flyway.
- *
- * Bancos criados pelo sistema anterior (Node.js) já têm as migrações registradas na tabela schema_migrations:
- * nesse caso o Flyway só marca essas migrações como aplicadas (baseline) e segue a partir delas, sem mexer nos dados.
- */
+/** Aplica as migrações do banco (src/main/resources/db/migration) ao iniciar, com o Flyway. */
 @Component
 public class Migracoes implements InitializingBean {
 
@@ -31,42 +26,19 @@ public class Migracoes implements InitializingBean {
 
     @Override
     public void afterPropertiesSet() {
-        // "npm run tarefa -- bancoReset" apaga o banco antes de aplicar as migrações (pode ser um banco antigo, sem controle).
+        // "npm run tarefa -- bancoReset" apaga o banco antes de aplicar as migrações.
         if (!"bancoReset".equals(System.getProperty("tarefa"))) aplicar();
     }
 
     public int aplicar() {
-        Boolean legacy = jdbc.queryForObject(
-            "SELECT to_regclass('public.schema_migrations') IS NULL AND to_regclass('public.users') IS NOT NULL "
-                + "AND to_regclass('public.flyway_schema_history') IS NULL", Boolean.class);
-        if (Boolean.TRUE.equals(legacy)) {
-            throw new IllegalStateException("Este banco foi criado pela versão antiga (schema.sql) e não tem controle de migrações. "
-                + "Como não há dados reais, recrie-o com \"npm run tarefa -- bancoReset --yes\" (apaga todos os dados do banco).");
-        }
-        Boolean fromNode = jdbc.queryForObject(
-            "SELECT to_regclass('public.schema_migrations') IS NOT NULL AND to_regclass('public.flyway_schema_history') IS NULL",
-            Boolean.class);
-        if (Boolean.TRUE.equals(fromNode)) {
-            Integer applied = jdbc.queryForObject(
-                "SELECT COALESCE(MAX(substring(name FROM '^(\\d+)_')::int), 0) FROM schema_migrations", Integer.class);
-            if (applied != null && applied > 0) {
-                flyway().baselineVersion(String.valueOf(applied))
-                    .baselineDescription("Migrações aplicadas pelo sistema anterior").load().baseline();
-                log.info("Banco do sistema anterior reconhecido: migrações 1 a {} já estavam aplicadas.", applied);
-            }
-        }
-        MigrateResult result = flyway().load().migrate();
+        MigrateResult result = Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").load().migrate();
         if (result.migrationsExecuted > 0) log.info("{} migração(ões) aplicada(s).", result.migrationsExecuted);
         if (System.getProperty("tarefa") == null) log.info("PostgreSQL conectado e migrações em dia.");
         return result.migrationsExecuted;
     }
 
-    /** Apaga TODAS as tabelas do schema public. Uso apenas em desenvolvimento/testes. */
+    /** Apaga TODAS as tabelas do schema public (usado pelo bancoReset e pela restauração de backup). */
     public void apagarTudo() {
         jdbc.execute("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
-    }
-
-    private org.flywaydb.core.api.configuration.FluentConfiguration flyway() {
-        return Flyway.configure().dataSource(dataSource).locations("classpath:db/migration").baselineOnMigrate(false);
     }
 }

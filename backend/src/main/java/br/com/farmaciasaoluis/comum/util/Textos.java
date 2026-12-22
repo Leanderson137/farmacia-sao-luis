@@ -1,5 +1,7 @@
 package br.com.farmaciasaoluis.comum.util;
 
+import java.math.BigDecimal;
+
 /** Texto como as telas e as planilhas mandam: espaços sobrando, números sem ".0" e códigos com pontuação. */
 public final class Textos {
 
@@ -18,8 +20,7 @@ public final class Textos {
     /** O valor como texto; número inteiro sem casas (1.0 vira "1"). */
     public static String de(Object valor) {
         if (valor == null) return "null";
-        if (valor instanceof Double numero) return Numeros.texto(numero);
-        if (valor instanceof Float numero) return Numeros.texto(numero);
+        if (valor instanceof BigDecimal numero) return numero.stripTrailingZeros().toPlainString();
         return valor.toString();
     }
 

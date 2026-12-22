@@ -1,6 +1,9 @@
 package br.com.farmaciasaoluis.financeiro.lancamentos.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Um lançamento do extrato. direction: in (entrada) ou out (saída). */
 public record LancamentoResponse(
@@ -8,14 +11,14 @@ public record LancamentoResponse(
     String accountId,
     String accountName,
     String direction,
-    Double amount,
+    BigDecimal amount,
     Instant occurredAt,
-    String chartAccountName,
-    String chartAccountCode,
+    @Nullable String chartAccountName,
+    @Nullable String chartAccountCode,
     String description,
-    String payableId,
-    String receivableId,
-    String saleId,
-    String transferGroup,
+    @Nullable String payableId,
+    @Nullable String receivableId,
+    @Nullable String saleId,
+    @Nullable String transferGroup,
     String userName) {
 }

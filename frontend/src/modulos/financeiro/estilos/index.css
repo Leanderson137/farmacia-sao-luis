@@ -1,0 +1,9 @@
+/* Estilos do financeiro, na ordem em que valem. */
+@import './financeiro.css';
+@import './grafico.css';
+@import './contas-a-pagar-e-receber.css';
+@import './extrato.css';
+@import './fluxo-de-caixa.css';
+@import './resultado.css';
+@import './taxas.css';
+@import './gastos-fixos.css';

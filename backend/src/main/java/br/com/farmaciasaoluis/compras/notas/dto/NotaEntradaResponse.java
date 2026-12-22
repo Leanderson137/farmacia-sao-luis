@@ -1,6 +1,9 @@
 package br.com.farmaciasaoluis.compras.notas.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** Nota de entrada. status: posted (lançada) ou cancelled (estornada). */
 public record NotaEntradaResponse(
@@ -8,19 +11,19 @@ public record NotaEntradaResponse(
     String receiptNumber,
     String supplierId,
     String supplierName,
-    String purchaseOrderId,
-    String orderNumber,
+    @Nullable String purchaseOrderId,
+    @Nullable String orderNumber,
     String invoiceNumber,
-    String invoiceSeries,
-    String invoiceKey,
+    @Nullable String invoiceSeries,
+    @Nullable String invoiceKey,
     String issueDate,
-    Double productsTotal,
-    Double freight,
-    Double otherCosts,
-    Double discount,
-    Double total,
+    BigDecimal productsTotal,
+    BigDecimal freight,
+    BigDecimal otherCosts,
+    BigDecimal discount,
+    BigDecimal total,
     String status,
-    String notes,
+    @Nullable String notes,
     Instant receivedAt,
     String createdByName) {
 }

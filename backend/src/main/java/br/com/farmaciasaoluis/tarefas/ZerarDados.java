@@ -46,9 +46,8 @@ public class ZerarDados {
     private static final List<String> USAGE_TABLES = List.of(
         "sale_payments", "sale_return_items", "sale_returns", "sale_items", "prescriptions", "fiscal_documents", "sales",
         "receivables", "payables", "financial_transactions",
-        "goods_receipt_items", "goods_receipts", "purchase_order_items", "purchase_orders", "supplier_return_items", "supplier_returns",
-        "inventory_count_items", "inventory_counts", "alerts", "movements", "lots", "sales_campaigns",
-        "cash_movements", "cash_sessions", "cash_registers", "audit_log");
+        "goods_receipt_items", "goods_receipts", "purchase_order_items", "purchase_orders",
+        "inventory_count_items", "inventory_counts", "alerts", "movements", "lots", "sales_campaigns", "audit_log");
     private static final List<String> REGISTRATION_TABLES = List.of("customers", "suppliers", "recurring_expenses");
 
     private final JdbcClient jdbc;

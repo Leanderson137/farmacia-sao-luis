@@ -13,7 +13,7 @@ interface LancamentoRepository extends JpaRepository<LancamentoEntity, UUID> {
     /** Extrato: lançamentos da conta (ou de todas), do mais recente para o mais antigo. */
     @NativeQuery("""
         SELECT t.id::text AS id, t.account_id::text AS "accountId", a.name AS "accountName", t.direction,
-          t.amount::float8 AS amount, t.occurred_at AS "occurredAt", c.name AS "chartAccountName", c.code AS "chartAccountCode",
+          t.amount::numeric AS amount, t.occurred_at AS "occurredAt", c.name AS "chartAccountName", c.code AS "chartAccountCode",
           t.description, t.payable_id::text AS "payableId", t.receivable_id::text AS "receivableId",
           t.sale_id::text AS "saleId", t.transfer_group::text AS "transferGroup", u.name AS "userName"
         FROM financial_transactions t

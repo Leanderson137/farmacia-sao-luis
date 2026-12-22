@@ -1,5 +1,6 @@
 package br.com.farmaciasaoluis.financeiro.fluxocaixa;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -8,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.comum.erro.ApiException;
 import br.com.farmaciasaoluis.comum.util.Datas;
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.financeiro.fluxocaixa.dto.FluxoCaixaFiltro;
 import br.com.farmaciasaoluis.financeiro.fluxocaixa.dto.FluxoCaixaResponse;
 import br.com.farmaciasaoluis.financeiro.gastosfixos.GastoFixoService;
@@ -35,13 +36,13 @@ class FluxoCaixaService {
         String inicio = filtro.start() != null ? Datas.dia(filtro.start()) : hoje.substring(0, 8) + "01";
         String fim = filtro.end() != null ? Datas.dia(filtro.end()) : Datas.somaDias(hoje, 30);
         if (inicio.compareTo(fim) > 0) throw new ApiException("A data inicial deve ser anterior à final.");
-        double saldoInicial = repository.saldoAntesDe(inicio);
-        long saldo = Numeros.paraCentavos(saldoInicial);
+        BigDecimal saldoInicial = repository.saldoAntesDe(inicio);
+        long saldo = Dinheiro.centavos(saldoInicial);
         List<FluxoCaixaResponse.Dia> dias = new ArrayList<>();
         for (FluxoCaixaRepository.Dia dia : repository.dias(inicio, fim)) {
-            saldo += Numeros.paraCentavos(dia.realizedIn()) - Numeros.paraCentavos(dia.realizedOut());
-            if (dia.day().compareTo(hoje) >= 0) saldo += Numeros.paraCentavos(dia.expectedIn()) - Numeros.paraCentavos(dia.expectedOut());
-            dias.add(new FluxoCaixaResponse.Dia(dia.day(), dia.realizedIn(), dia.realizedOut(), dia.expectedIn(), dia.expectedOut(), saldo / 100.0));
+            saldo += Dinheiro.centavos(dia.realizedIn()) - Dinheiro.centavos(dia.realizedOut());
+            if (dia.day().compareTo(hoje) >= 0) saldo += Dinheiro.centavos(dia.expectedIn()) - Dinheiro.centavos(dia.expectedOut());
+            dias.add(new FluxoCaixaResponse.Dia(dia.day(), dia.realizedIn(), dia.realizedOut(), dia.expectedIn(), dia.expectedOut(), Dinheiro.reais(saldo)));
         }
         return new FluxoCaixaResponse(inicio, fim, saldoInicial, repository.atrasadas(inicio), dias);
     }

@@ -1,0 +1,105 @@
+/* ---------- Venda: palco + cupom ---------- */
+.pdv-checkout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 34%, 380px);
+  min-height: 0;
+  background: #fff;
+  border: 1px solid var(--pdv-line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgba(28, 26, 22, 0.04), 0 12px 32px -18px rgba(28, 26, 22, 0.16);
+}
+
+.pdv-stage {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 26px 36px 18px;
+}
+
+/* Etapas: números ligados por uma linha fina */
+.pdv-steps {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 22px;
+  border-bottom: 1px solid #f0ede6;
+  flex-shrink: 0;
+}
+.pdv-steps li { display: flex; align-items: center; flex: 1; min-width: 0; }
+.pdv-steps li:last-child { flex: 0 0 auto; }
+.pdv-steps li::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  margin: 0 14px;
+  background: var(--pdv-line);
+}
+.pdv-steps li.past::after { background: #bdb7aa; }
+.pdv-steps li:last-child::after { display: none; }
+.pdv-steps button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.pdv-steps button:disabled { cursor: default; }
+.pdv-step-number {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1.5px solid currentColor;
+}
+.pdv-steps .past button { color: var(--ink-soft); }
+.pdv-steps .past .pdv-step-number { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pdv-steps .current button { color: var(--ink); }
+.pdv-steps .current .pdv-step-number { background: var(--red); border-color: var(--red); color: #fff; }
+.pdv-step-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.pdv-step-text small {
+  max-width: 120px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pdv-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 0 -12px;
+  padding: 0 12px 16px;
+}
+
+.pdv-keys {
+  flex-shrink: 0;
+  margin: 0;
+  padding-top: 14px;
+  border-top: 1px solid #f0ede6;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 2;
+}
+.pdv-keys kbd:not(:first-child) { margin-left: 2px; }
+.pdv-keys kbd + kbd { margin-left: 1px; }
+.pdv-keys > kbd:not(:first-child):not(kbd + kbd) { margin-left: 14px; }

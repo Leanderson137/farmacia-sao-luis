@@ -1,5 +1,6 @@
 package br.com.farmaciasaoluis.relatorios.dto;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -12,12 +13,12 @@ public record CurvaAbcResponse(String start, String end, List<Item> items) {
         String productName,
         String categoryName,
         Integer quantity,
-        Double revenue,
-        Double cost,
-        Double grossProfit,
-        Double marginPercent,
-        Double sharePercent,
-        Double cumulativePercent,
+        BigDecimal revenue,
+        BigDecimal cost,
+        BigDecimal grossProfit,
+        BigDecimal marginPercent,
+        BigDecimal sharePercent,
+        BigDecimal cumulativePercent,
         @JsonProperty("class") String classe) {
     }
 }

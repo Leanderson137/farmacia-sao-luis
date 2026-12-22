@@ -11,7 +11,7 @@ import tools.jackson.databind.exc.InvalidFormatException;
 public final class MensagemDoCampo {
 
     /** Regras que já dizem o formato esperado, na ordem de preferência. */
-    private static final List<String> REGRAS = List.of("Range", "Valor", "DataValida", "Digitos", "UmDe", "Pattern", "Size", "NotNull", "NotBlank");
+    private static final List<String> REGRAS = List.of("Range", "Valor", "DataValida", "Digitos", "UmDe", "Pattern", "NotEmpty", "Size", "NotNull", "NotBlank");
 
     private MensagemDoCampo() {
     }
@@ -41,7 +41,7 @@ public final class MensagemDoCampo {
 
     /** A mensagem da primeira regra que diz o formato; para um valor vazio, a de "Informe...". */
     private static String mensagem(RecordComponent componente, boolean vazio) {
-        List<String> regras = vazio ? List.of("NotNull", "NotBlank") : REGRAS;
+        List<String> regras = vazio ? List.of("NotNull", "NotEmpty", "NotBlank") : REGRAS;
         for (String regra : regras) {
             for (Annotation anotacao : OrdemDosCampos.anotacoes(componente)) {
                 if (!anotacao.annotationType().getSimpleName().equals(regra)) continue;

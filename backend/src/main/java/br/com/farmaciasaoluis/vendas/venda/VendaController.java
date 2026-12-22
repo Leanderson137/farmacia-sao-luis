@@ -34,7 +34,7 @@ class VendaController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    VendaRegistradaResponse registrar(@RequestBody VendaRequest dados) {
+    VendaRegistradaResponse registrar(@Valid @RequestBody VendaRequest dados) {
         return vendas.registrar(dados, operador.usuarioId());
     }
 

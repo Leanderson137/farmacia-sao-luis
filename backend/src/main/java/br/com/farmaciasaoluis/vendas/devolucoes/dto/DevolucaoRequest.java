@@ -23,7 +23,7 @@ public record DevolucaoRequest(
     String reason,
 
     @NotNull(message = "Selecione a forma de reembolso.")
-    @UmDe(value = {"dinheiro", "pix", "estorno_cartao"}, message = "A forma de reembolso é inválido.")
+    @UmDe(value = {"dinheiro", "pix", "estorno_cartao"}, message = "A forma de reembolso é inválida.")
     String refundMethod,
 
     Boolean restockAll,
@@ -35,7 +35,7 @@ public record DevolucaoRequest(
         String saleItemId,
 
         @NotNull(message = "Informe a quantidade devolvida.")
-        @Range(min = 1, max = 1_000_000_000, message = "A quantidade devolvida deve ser um número inteiro entre 1 e 1000000000.")
+        @Range(min = 1, max = 1_000_000_000, message = "A quantidade devolvida deve ser um número inteiro entre 1 e 1.000.000.000.")
         Integer quantity,
 
         Boolean restock) {

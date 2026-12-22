@@ -1,8 +1,8 @@
 'use client'
 
-import SoNoNavegador from '@/app/SoNoNavegador'
-import Finance from '@/screens/financeiro/Finance'
+import { SoNoNavegador } from '@/comum/layout/SoNoNavegador'
+import { TelaDoFinanceiro } from '@/modulos/financeiro'
 
 export default function Page() {
-  return <SoNoNavegador><Finance /></SoNoNavegador>
+  return <SoNoNavegador><TelaDoFinanceiro /></SoNoNavegador>
 }

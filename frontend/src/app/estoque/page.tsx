@@ -1,8 +1,8 @@
 'use client'
 
-import SoNoNavegador from '@/app/SoNoNavegador'
-import Stock from '@/screens/estoque/Stock'
+import { SoNoNavegador } from '@/comum/layout/SoNoNavegador'
+import { TelaDeEstoque } from '@/modulos/estoque'
 
 export default function Page() {
-  return <SoNoNavegador><Stock /></SoNoNavegador>
+  return <SoNoNavegador><TelaDeEstoque /></SoNoNavegador>
 }

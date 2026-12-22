@@ -7,6 +7,6 @@ public record CadastroEmMassaResponse(
     Integer updatedPrices,
     Integer skippedDuplicatedBarcode,
     Integer withoutPrice,
-    Double minimumStock,
-    Double alertDaysBeforeExpiry) {
+    Integer minimumStock,
+    Integer alertDaysBeforeExpiry) {
 }

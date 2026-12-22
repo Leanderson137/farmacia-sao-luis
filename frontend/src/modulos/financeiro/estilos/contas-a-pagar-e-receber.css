@@ -1,0 +1,102 @@
+/* Data em forma de calendário */
+.fin-due {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 11px;
+  background: var(--stk-soft);
+  border: 1px solid var(--stk-line-soft);
+  line-height: 1;
+}
+.fin-due strong { font-size: 17px; font-weight: 720; font-variant-numeric: tabular-nums; }
+.fin-due small { margin-top: 2px; font-size: 10.5px; font-weight: 600; text-transform: lowercase; color: var(--muted); }
+.fin-due.late { background: #fbeaea; border-color: #f2cfd1; color: var(--red); }
+.fin-due.late small { color: var(--red); }
+.fin-due.today { background: var(--stk-pick); border-color: var(--stk-pick-edge); }
+.fin-due.done { opacity: 0.55; }
+
+/* Agenda (visão geral) */
+.fin-agenda { list-style: none; margin: 0; padding: 0; }
+.fin-agenda li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 0;
+  border-top: 1px solid var(--stk-line-soft);
+}
+.fin-agenda li:first-child { border-top: 0; }
+.fin-agenda-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fin-agenda-main strong { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-agenda-main small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-agenda-amount { font-size: 14.5px; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-agenda-amount.in { color: var(--blue); }
+
+/* Linhas de contas a pagar e a receber */
+.fin-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto minmax(150px, auto);
+  align-items: center;
+  column-gap: 18px;
+  min-height: 72px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--stk-line-soft);
+}
+.fin-row:first-child { border-top: 0; }
+.fin-row.has-check { grid-template-columns: 22px auto minmax(0, 1fr) auto minmax(110px, auto); }
+.fin-row.picked { background: var(--stk-pick); }
+.fin-row-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fin-row-main strong { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-row-main small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fin-row-amount { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 15px; font-weight: 680; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-row-amount small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.fin-row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
+.fin-check { display: flex; align-items: center; }
+.fin-select-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 20px;
+  background: var(--stk-soft);
+  border-bottom: 1px solid var(--stk-line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.fin-method {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--stk-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+.fin-method.m-pix { background: #e7f4ef; color: #17714f; }
+.fin-method.m-credito { background: var(--blue-wash); color: var(--blue); }
+.fin-method.m-debito { background: #eef1f6; color: #3d4a63; }
+.fin-batch {
+  position: sticky;
+  top: 12px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 14px;
+  box-shadow: 0 10px 24px -12px rgba(28, 26, 22, 0.5);
+}
+.fin-batch label { display: flex; align-items: center; gap: 8px; margin: 0 0 0 auto; color: rgba(255, 255, 255, 0.75); font-size: 13px; }
+.fin-batch select { height: 34px; padding: 0 10px; border: 0; border-radius: 8px; font-size: 13.5px; color: var(--ink); }
+.fin-batch .stk-link { color: rgba(255, 255, 255, 0.8); text-decoration-color: rgba(255, 255, 255, 0.4); }
+.fin-batch .stk-btn.primary { background: var(--sun); color: var(--ink); }

@@ -15,7 +15,7 @@ public interface MovimentacaoRepository extends JpaRepository<MovimentacaoEntity
     @NativeQuery("""
         SELECT m.id::text AS id, m.type, m.quantity_delta AS "quantityDelta", m.balance_after AS "balanceAfter",
           (m.balance_after - m.quantity_delta) AS "balanceBefore",
-          m.unit_cost::float8 AS "unitCost", (ABS(m.quantity_delta) * m.unit_cost)::float8 AS "totalCost",
+          m.unit_cost::numeric AS "unitCost", (ABS(m.quantity_delta) * m.unit_cost)::numeric AS "totalCost",
           m.loss_reason AS "lossReason", m.reason, m.ref_type AS "refType", m.ref_id::text AS "refId",
           m.moved_at AS "movedAt", l.id::text AS "lotId", l.lot_number AS "lotNumber",
           l.expiration_date::text AS "expirationDate", p.id::text AS "productId", p.name AS "productName",

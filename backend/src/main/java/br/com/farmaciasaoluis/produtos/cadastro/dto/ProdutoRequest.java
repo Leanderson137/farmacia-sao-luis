@@ -1,10 +1,11 @@
 package br.com.farmaciasaoluis.produtos.cadastro.dto;
 
+import java.math.BigDecimal;
 import java.util.Objects;
 
 import org.hibernate.validator.constraints.Range;
 
-import br.com.farmaciasaoluis.comum.util.Numeros;
+import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.comum.util.Textos;
 import br.com.farmaciasaoluis.comum.validacao.Digitos;
 import br.com.farmaciasaoluis.comum.validacao.Formatos;
@@ -48,21 +49,21 @@ public record ProdutoRequest(
     String sku,
 
     @NotNull(message = "Selecione a categoria.")
-    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválido.")
+    @Pattern(regexp = Formatos.UUID, message = "A categoria é inválida.")
     String categoryId,
 
     @Size(max = 6, message = "A unidade deve ter no máximo 6 caracteres.")
     String unitOfMeasure,
 
     @NotNull(message = "Informe o preço de venda.")
-    @Valor(message = "O preço de venda deve estar entre 0 e 100000000.")
-    Double salePrice,
+    @Valor(message = "O preço de venda deve estar entre 0 e 100.000.000.")
+    BigDecimal salePrice,
 
-    @Valor(message = "O PMC deve estar entre 0 e 100000000.")
-    Double pmc,
+    @Valor(message = "O PMC deve estar entre 0 e 100.000.000.")
+    BigDecimal pmc,
 
     @NotNull(message = "Informe o estoque mínimo.")
-    @Range(min = 0, max = 1_000_000, message = "O estoque mínimo deve ser um número inteiro entre 0 e 1000000.")
+    @Range(min = 0, max = 1_000_000, message = "O estoque mínimo deve ser um número inteiro entre 0 e 1.000.000.")
     Integer minimumStock,
 
     @NotNull(message = "Informe os dias de alerta de validade.")
@@ -72,10 +73,10 @@ public record ProdutoRequest(
     @UmDe(value = {"referencia", "generico", "similar", "nao_medicamento"}, message = "O tipo de medicamento é inválido.")
     String drugType,
 
-    @UmDe(value = {"sem_tarja", "vermelha", "preta"}, message = "A tarja é inválido.")
+    @UmDe(value = {"sem_tarja", "vermelha", "preta"}, message = "A tarja é inválida.")
     String tarja,
 
-    @UmDe(value = {"A1", "A2", "A3", "B1", "B2", "C1", "C2", "C3", "C4", "C5", "ANTIMICROBIANO"}, message = "A lista de controle é inválido.")
+    @UmDe(value = {"A1", "A2", "A3", "B1", "B2", "C1", "C2", "C3", "C4", "C5", "ANTIMICROBIANO"}, message = "A lista de controle é inválida.")
     String controlList,
 
     Boolean requiresPrescription,
@@ -95,8 +96,8 @@ public record ProdutoRequest(
 
     public ProdutoRequest {
         unitOfMeasure = Objects.requireNonNullElse(unitOfMeasure, "UN");
-        salePrice = Numeros.centavos(salePrice);
-        pmc = Numeros.centavos(pmc);
+        salePrice = Dinheiro.valor(salePrice);
+        pmc = Dinheiro.valor(pmc);
         minimumStock = Objects.requireNonNullElse(minimumStock, 0);
         alertDaysBeforeExpiry = Objects.requireNonNullElse(alertDaysBeforeExpiry, 30);
         ncm = Textos.somenteNumeros(ncm);

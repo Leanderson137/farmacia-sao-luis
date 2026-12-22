@@ -1,20 +1,23 @@
 package br.com.farmaciasaoluis.vendas.venda.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
+
+import org.jspecify.annotations.Nullable;
 
 /** A venda registrada, para o comprovante do caixa. fiscalStatus: a NFC-e fica pendente na fila. */
 public record VendaRegistradaResponse(
     String id,
     Long saleNumber,
-    String customerName,
-    String customerCpf,
-    Double subtotal,
-    Double campaignDiscountTotal,
-    Double discountTotal,
-    Double total,
+    @Nullable String customerName,
+    @Nullable String customerCpf,
+    BigDecimal subtotal,
+    BigDecimal campaignDiscountTotal,
+    BigDecimal discountTotal,
+    BigDecimal total,
     String paymentMethod,
-    Double cashReceived,
-    Double changeGiven,
+    BigDecimal cashReceived,
+    BigDecimal changeGiven,
     Instant soldAt,
-    String fiscalStatus) {
+    @Nullable String fiscalStatus) {
 }

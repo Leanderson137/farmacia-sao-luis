@@ -13,7 +13,7 @@ import org.springframework.core.env.Environment;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**
- * Conexão com o PostgreSQL. Lê as mesmas variáveis do arquivo backend/.env de antes:
+ * Conexão com o PostgreSQL. Lê as variáveis do arquivo backend/.env:
  * DATABASE_URL (postgresql://usuario:senha@host:porta/banco) ou PGHOST, PGPORT, PGDATABASE, PGUSER e PGPASSWORD.
  */
 @Configuration

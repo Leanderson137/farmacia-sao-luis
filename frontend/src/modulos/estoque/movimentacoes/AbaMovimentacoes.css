@@ -1,0 +1,54 @@
+/* Histórico de movimentações. */
+.stk-dates { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
+.stk-dates input { height: 40px; padding: 0 10px; border: 1px solid var(--stk-line); border-radius: 10px; background: #fff; font-size: 14px; color: var(--ink); }
+.stk-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 22px;
+  background: #fff;
+  border: 1px solid var(--stk-line);
+  border-radius: 16px;
+}
+.stk-totals > div { display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; }
+.stk-totals > div + div { border-left: 1px solid var(--stk-line-soft); }
+.stk-totals span { font-size: 12.5px; font-weight: 550; color: var(--muted); }
+.stk-totals strong { font-size: 22px; font-weight: 700; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.stk-totals strong.in { color: var(--blue); }
+.stk-totals strong.out { color: var(--red); }
+.stk-totals small { font-size: 12px; color: var(--faint); }
+
+.stk-move-row {
+  display: grid;
+  grid-template-columns: 52px 118px minmax(0, 1fr) 70px 110px 110px;
+  align-items: center;
+  column-gap: 18px;
+  min-height: 58px;
+  padding: 9px 20px;
+  border-top: 1px solid var(--stk-line-soft);
+}
+.stk-move-row:first-child { border-top: 0; }
+.stk-move-time { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stk-type {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--stk-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.stk-type.t-sale { background: #eef2f9; color: var(--blue); }
+.stk-type.t-entry, .stk-type.t-purchase, .stk-type.t-sale_return { background: #e9f3ec; color: #1f6b3a; }
+.stk-type.t-loss { background: #fbeaea; color: var(--red); }
+.stk-type.t-adjustment, .stk-type.t-inventory { background: #fff4d6; color: var(--stk-amber); }
+.stk-balance { font-size: 13px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.stk-balance strong { color: var(--ink); font-weight: 650; }
+
+@media (max-width: 1280px) {
+  .stk-move-row { grid-template-columns: 48px 110px minmax(0, 1fr) 64px 96px; }
+  .stk-move-row > :nth-child(6) { display: none; }
+  .stk-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stk-totals > div:nth-child(3) { border-left: 0; }
+  .stk-totals > div:nth-child(n + 3) { border-top: 1px solid var(--stk-line-soft); }
+}

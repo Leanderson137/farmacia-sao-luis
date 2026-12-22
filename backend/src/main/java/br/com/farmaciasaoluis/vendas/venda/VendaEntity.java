@@ -80,12 +80,6 @@ public class VendaEntity {
     @Column(name = "sold_by", nullable = false)
     private UUID vendidaPor;
 
-    @Column(name = "discount_approved_by")
-    private UUID descontoAprovadoPor;
-
-    @Column(name = "discount_approved_at")
-    private OffsetDateTime descontoAprovadoEm;
-
     @Column(name = "cancelled_by")
     private UUID canceladaPor;
 

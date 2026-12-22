@@ -1,0 +1,35 @@
+/* PDV — Farmácia São Luís
+   Três zonas: busca estreita | palco com uma pergunta por vez | cupom com itens e total.
+   Branco e linhas finas; amarelo marca o que está escolhido (como a barra lateral),
+   azul é o total e a ação principal, vermelho indica etapa atual, descontos e avisos. */
+
+.pdv {
+  --pdv-line: #e7e4dc;
+  --pdv-soft: #f6f5f1;
+  --pdv-dash: #d6d1c5;
+  --pdv-pick: #fff4c4;
+  --pdv-pick-edge: #e0b000;
+  --pdv-blue-dark: #23276f;
+  display: grid;
+  grid-template-columns: clamp(240px, 22%, 290px) minmax(0, 1fr);
+  gap: 20px;
+  height: calc(100vh - 78px);
+  min-height: 600px;
+  color: var(--ink);
+}
+
+.pdv kbd {
+  display: inline-block;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 3px 6px 2px;
+  margin: 0 1px;
+  border-radius: 5px;
+  background: #fff;
+  color: var(--muted);
+  border: 1px solid var(--pdv-line);
+  border-bottom-width: 2px;
+  vertical-align: 1px;
+}

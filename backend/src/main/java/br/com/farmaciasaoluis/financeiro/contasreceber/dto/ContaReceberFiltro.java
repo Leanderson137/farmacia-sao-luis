@@ -14,6 +14,6 @@ public record ContaReceberFiltro(
     @DataValida(campo = "A data final")
     String end,
 
-    @UmDe(value = {"pix", "debito", "credito", "boleto", "outro"}, message = "A forma é inválido.")
+    @UmDe(value = {"pix", "debito", "credito", "boleto", "outro"}, message = "A forma é inválida.")
     String method) {
 }

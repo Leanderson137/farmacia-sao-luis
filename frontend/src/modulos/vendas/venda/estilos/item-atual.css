@@ -1,0 +1,84 @@
+/* Itens: item atual em destaque */
+.pdv-idle {
+  height: 100%;
+  min-height: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  color: #c9c3b6;
+}
+.pdv-idle h3 { margin: 18px 0 6px; font-size: 24px; font-weight: 680; font-stretch: 110%; color: var(--ink); }
+.pdv-idle p { margin: 0; max-width: 34ch; font-size: 15px; line-height: 1.6; color: var(--muted); }
+
+.pdv-current { padding-top: 44px; max-width: 640px; }
+.pdv-current-label { margin: 0 0 10px; font-size: 14px; font-weight: 550; color: var(--muted); }
+.pdv-current-name {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 650;
+  font-stretch: 104%;
+  letter-spacing: -0.012em;
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.pdv-current-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.pdv-current-promo, .pdv-current-rx { color: var(--red); font-weight: 550; }
+.pdv-current-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 34px;
+  padding: 18px 0;
+  border-top: 1px solid #f0ede6;
+  border-bottom: 1px solid #f0ede6;
+}
+.pdv-stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--pdv-line);
+  border-radius: 999px;
+  background: #fff;
+}
+.pdv-stepper button {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink-soft);
+}
+.pdv-stepper button:hover:not(:disabled) { background: var(--pdv-soft); }
+.pdv-stepper button:disabled { color: #d6d1c5; }
+.pdv-stepper span { min-width: 36px; text-align: center; font-size: 20px; font-weight: 680; font-variant-numeric: tabular-nums; }
+.pdv-current-total { font-size: 46px; font-weight: 720; color: var(--ink); }
+.pdv-current-next { margin: 18px 0 0; font-size: 14px; color: var(--muted); }
+
+/* Valores: R$ pequeno, centavos menores */
+.pdv-amount {
+  white-space: nowrap;
+  font-stretch: 108%;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.pdv-amount-cur { font-size: 0.4em; font-weight: 600; letter-spacing: 0; margin-right: 0.22em; vertical-align: 0.9em; }
+.pdv-amount-dec { font-size: 0.6em; }
