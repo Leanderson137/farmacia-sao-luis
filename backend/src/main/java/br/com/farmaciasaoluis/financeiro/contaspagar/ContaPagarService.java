@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.comum.util.Datas;
 import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.financeiro.Financeiro;
@@ -54,25 +56,25 @@ public class ContaPagarService {
     /** Lista as contas, depois de gerar as dos gastos fixos do mês. */
     @Transactional
     List<ContaPagarResponse> listar(ContaPagarFiltro filtro) {
-        gastosFixos.generate();
+        gastosFixos.gerarContas();
         return repository.listar(filtro.status(), Datas.dia(filtro.start()), Datas.dia(filtro.end()), filtro.supplierId());
     }
 
     /** Grava uma conta a pagar. Devolve o id. */
     @Transactional
-    public String inserir(Financeiro.PayableInput dados, UUID usuarioId) {
+    public String inserir(Financeiro.NovaContaPagar dados, UUID usuarioId) {
         ContaPagarEntity conta = new ContaPagarEntity();
-        conta.setDescricao(dados.description());
-        conta.setFornecedorId(dados.supplierId() == null ? null : UUID.fromString(dados.supplierId()));
-        conta.setCategoriaId(UUID.fromString(dados.chartAccountId()));
-        conta.setNumeroDoDocumento(dados.documentNumber());
-        conta.setCompetencia(LocalDate.parse(dados.competenceDate()));
-        conta.setVencimento(LocalDate.parse(dados.dueDate()));
-        conta.setValor(dados.amount());
-        conta.setParcela((short) (dados.installmentNumber() != null ? dados.installmentNumber() : 1));
-        conta.setTotalDeParcelas((short) (dados.installmentTotal() != null ? dados.installmentTotal() : 1));
-        conta.setNotaDeEntradaId(dados.goodsReceiptId() == null ? null : UUID.fromString(dados.goodsReceiptId()));
-        conta.setObservacao(dados.notes());
+        conta.setDescricao(dados.descricao());
+        conta.setFornecedorId(dados.fornecedorId() == null ? null : UUID.fromString(dados.fornecedorId()));
+        conta.setCategoriaId(UUID.fromString(dados.categoriaId()));
+        conta.setNumeroDoDocumento(dados.numeroDoDocumento());
+        conta.setCompetencia(LocalDate.parse(dados.competencia()));
+        conta.setVencimento(LocalDate.parse(dados.vencimento()));
+        conta.setValor(dados.valor());
+        conta.setParcela((short) dados.parcela());
+        conta.setTotalDeParcelas((short) dados.totalDeParcelas());
+        conta.setNotaDeEntradaId(dados.notaDeEntradaId() == null ? null : UUID.fromString(dados.notaDeEntradaId()));
+        conta.setObservacao(dados.observacao());
         conta.setCriadaPor(usuarioId);
         return repository.saveAndFlush(conta).getId().toString();
     }
@@ -88,7 +90,7 @@ public class ContaPagarService {
         for (int i = 0; i < parcelas; i++) {
             long parte = i == parcelas - 1 ? resta : totalCentavos / parcelas;
             resta -= parte;
-            ids.add(inserir(new Financeiro.PayableInput(
+            ids.add(inserir(new Financeiro.NovaContaPagar(
                 parcelas > 1 ? dados.description() + " (" + (i + 1) + "/" + parcelas + ")" : dados.description(),
                 dados.supplierId(), dados.chartAccountId(), dados.documentNumber(), competencia,
                 Datas.somaMeses(dados.dueDate(), i), Dinheiro.reais(parte), i + 1, parcelas, null, dados.notes()), usuarioId));
@@ -104,11 +106,11 @@ public class ContaPagarService {
     /** Paga a conta (total ou em parte) e lança a saída na conta financeira escolhida. */
     @Transactional
     ContaPagaResponse pagar(String id, PagamentoRequest dados, UUID usuarioId) {
-        String pagoEm = dados.paidAt() != null ? dados.paidAt() : Datas.hojeUtc();
+        String pagoEm = dados.paidAt() != null ? dados.paidAt() : Datas.hoje();
         ContaPagarEntity conta = repository.buscarParaAlterar(UUID.fromString(id))
-            .orElseThrow(() -> new ApiException("Conta a pagar não encontrada.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Conta a pagar não encontrada."));
         if ("paid".equals(conta.getStatus()) || "cancelled".equals(conta.getStatus())) {
-            throw new ApiException("Esta conta já está quitada ou cancelada.", 409);
+            throw new ConflitoException("Esta conta já está quitada ou cancelada.");
         }
         long valorCentavos = Dinheiro.centavos(conta.getValor());
         long emAberto = valorCentavos - Dinheiro.centavos(conta.getValorPago());
@@ -116,7 +118,7 @@ public class ContaPagarService {
         if (Dinheiro.centavos(valor) > emAberto) throw new ApiException("O valor pago é maior que o saldo em aberto.");
         long pagoCentavos = Dinheiro.centavos(conta.getValorPago()) + Dinheiro.centavos(valor);
         conta.setValorPago(Dinheiro.reais(pagoCentavos));
-        conta.setStatus(Financeiro.statusFor(valorCentavos, pagoCentavos, "paid"));
+        conta.setStatus(Financeiro.situacaoPeloPago(valorCentavos, pagoCentavos, "paid"));
         repository.saveAndFlush(conta);
         LancamentoEntity saida = LancamentoService.novo(UUID.fromString(dados.accountId()), "out", valor,
             LancamentoService.meioDia(pagoEm), conta.getCategoriaId(), "Pagamento: " + conta.getDescricao(), usuarioId);
@@ -135,7 +137,7 @@ public class ContaPagarService {
     ContaCanceladaResponse cancelar(String id, CancelamentoRequest dados, UUID usuarioId) {
         ContaPagarEntity conta = repository.buscarParaAlterar(UUID.fromString(id))
             .filter(c -> "open".equals(c.getStatus()) && c.getValorPago().signum() == 0)
-            .orElseThrow(() -> new ApiException("Só é possível cancelar contas em aberto e sem pagamentos.", 409));
+            .orElseThrow(() -> new ConflitoException("Só é possível cancelar contas em aberto e sem pagamentos."));
         conta.setStatus("cancelled");
         String nota = "Cancelada: " + dados.reason();
         conta.setObservacao(conta.getObservacao() == null ? nota : conta.getObservacao() + " | " + nota);
@@ -148,9 +150,9 @@ public class ContaPagarService {
     @Transactional
     ContaAjustadaResponse ajustar(String id, AjusteRequest dados, UUID usuarioId) {
         ContaPagarEntity conta = repository.buscarParaAlterar(UUID.fromString(id))
-            .orElseThrow(() -> new ApiException("Conta a pagar não encontrada.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Conta a pagar não encontrada."));
         if (!"open".equals(conta.getStatus()) || conta.getValorPago().signum() > 0) {
-            throw new ApiException("Só dá para ajustar uma conta que ainda não teve pagamento.", 409);
+            throw new ConflitoException("Só dá para ajustar uma conta que ainda não teve pagamento.");
         }
         Map<String, Object> antes = new LinkedHashMap<>();
         antes.put("status", conta.getStatus());

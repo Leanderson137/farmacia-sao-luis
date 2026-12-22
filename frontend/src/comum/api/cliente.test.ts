@@ -30,4 +30,14 @@ describe('cliente da API', () => {
     vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
     await expect(api.get('/categories')).rejects.toThrow('Não foi possível falar com o servidor')
   })
+
+  it('numa gravação sem resposta, pede para conferir antes de repetir', async () => {
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    await expect(api.post('/lots/{id}/discard', { lossReason: 'avaria' }, { caminho: { id: 'l1' } })).rejects.toThrow('confira se o registro já foi feito')
+  })
+
+  it('resposta que não é JSON vira um aviso em português', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('<html>', { status: 200 }))
+    await expect(api.get('/categories')).rejects.toThrow('O servidor respondeu algo que esta tela não entende')
+  })
 })

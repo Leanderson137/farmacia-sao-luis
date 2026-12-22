@@ -23,7 +23,7 @@ export const AbaPedidos = ({ onEdit, onReceive }: { onEdit: (order: PedidoCompra
       </BarraDeFiltros>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : (data ?? []).length === 0 ? <Vazio>Nenhum pedido.</Vazio> : (
+        {!data ? loading && <Carregando /> : data.length === 0 ? <Vazio>Nenhum pedido.</Vazio> : (
           <Tabela>
             <thead><tr><th>Pedido</th><th>Fornecedor</th><th>Situação</th><th>Previsão</th><th className="num">Itens</th><th className="num">Total</th><th>Criado</th></tr></thead>
             <tbody>

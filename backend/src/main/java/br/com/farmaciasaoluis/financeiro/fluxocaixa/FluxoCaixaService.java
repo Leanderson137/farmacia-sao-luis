@@ -31,8 +31,8 @@ class FluxoCaixaService {
 
     @Transactional
     FluxoCaixaResponse calcular(FluxoCaixaFiltro filtro) {
-        gastosFixos.generate();
-        String hoje = Datas.hojeUtc();
+        gastosFixos.gerarContas();
+        String hoje = Datas.hoje();
         String inicio = filtro.start() != null ? Datas.dia(filtro.start()) : hoje.substring(0, 8) + "01";
         String fim = filtro.end() != null ? Datas.dia(filtro.end()) : Datas.somaDias(hoje, 30);
         if (inicio.compareTo(fim) > 0) throw new ApiException("A data inicial deve ser anterior à final.");

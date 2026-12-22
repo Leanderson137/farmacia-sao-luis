@@ -1,3 +1,4 @@
+import { Aviso } from '@/comum/utils/erros'
 import { formatarDataHora, formatarDinheiro } from '@/comum/utils/formato'
 import { formasDePagamento } from '@/comum/utils/rotulos'
 import { vendasApi } from './api'
@@ -39,7 +40,7 @@ export const imprimirComprovante = async (saleNumber: number | string): Promise<
   <script>window.onload = () => { window.print(); setTimeout(() => window.close(), 300) }</script>
 </body></html>`
   const win = window.open('', '_blank', 'width=360,height=640')
-  if (!win) throw new Error('O navegador bloqueou a janela de impressão. Permita pop-ups para este endereço.')
+  if (!win) throw new Aviso('O navegador bloqueou a janela de impressão. Permita pop-ups para este endereço.')
   win.document.write(html)
   win.document.close()
 }

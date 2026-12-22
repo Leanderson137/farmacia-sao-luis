@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Carregando } from '@/comum/componentes'
+import { Carregando, MensagemDeErro } from '@/comum/componentes'
 import { useConsulta } from '@/comum/hooks/useConsulta'
 import { diasAte, hoje, primeiroDiaDoMes, somarDias } from '@/comum/utils/datas'
 import { formatarData, formatarDinheiro, formatarNumero } from '@/comum/utils/formato'
@@ -34,6 +34,10 @@ export const AbaVisaoGeral = ({ accounts, go, onChanged }: { accounts: ContaFina
   const days = flow.data?.days ?? []
   const lowest = days.reduce<DiaDoFluxo | null>((lo, d) => (!lo || d.projectedBalance < lo.projectedBalance ? d : lo), null)
   const endBalance = days.at(-1)?.projectedBalance ?? available
+
+  // Sem um dos quatro o retrato mentiria ("R$ 0,00", "nada vencido"): melhor só o aviso.
+  const error = payables.error || receivables.error || flow.error || dre.error
+  if (error) return <MensagemDeErro message={error} />
 
   return (
     <>
@@ -70,7 +74,7 @@ export const AbaVisaoGeral = ({ accounts, go, onChanged }: { accounts: ContaFina
             <span><i className="l-line" />Saldo</span><span><i className="l-in" />Entradas</span><span><i className="l-out" />Saídas</span>
           </div>
         </header>
-        {flow.loading && !flow.data ? <Carregando /> : <GraficoDoSaldo days={days} />}
+        {!flow.data ? flow.loading && <Carregando /> : <GraficoDoSaldo days={days} />}
         <div className="fin-chart-facts">
           <p>Em 30 dias: <strong className={endBalance < 0 ? 'bad' : ''}>{formatarDinheiro(endBalance)}</strong></p>
           {lowest && <p>Menor saldo: <strong className={lowest.projectedBalance < 0 ? 'bad' : ''}>{formatarDinheiro(lowest.projectedBalance)}</strong> em {formatarData(lowest.day)}</p>}
@@ -84,14 +88,14 @@ export const AbaVisaoGeral = ({ accounts, go, onChanged }: { accounts: ContaFina
             <h3>Próximos pagamentos</h3>
             <button type="button" className="stk-link" onClick={() => go('payables')}>Ver todas</button>
           </header>
-          {payables.loading && !payables.data ? <Carregando /> : <ProximosPagamentos rows={pay} onPay={setPaying} />}
+          {!payables.data ? payables.loading && <Carregando /> : <ProximosPagamentos rows={pay} onPay={setPaying} />}
         </section>
         <section className="fin-card">
           <header className="fin-card-head">
             <h3>Próximos recebimentos</h3>
             <button type="button" className="stk-link" onClick={() => go('receivables')}>Ver todos</button>
           </header>
-          {receivables.loading && !receivables.data ? <Carregando /> : <ProximosRecebimentos rows={rec} />}
+          {!receivables.data ? receivables.loading && <Carregando /> : <ProximosRecebimentos rows={rec} />}
         </section>
       </div>
       {paying && <BaixaDeConta row={paying} kind="pay" accounts={accounts} onClose={() => setPaying(null)} onDone={() => { setPaying(null); onChanged() }} />}

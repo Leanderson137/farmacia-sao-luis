@@ -18,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
-import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.comum.util.Datas;
 import br.com.farmaciasaoluis.financeiro.gastosfixos.dto.AtivacaoRequest;
 import br.com.farmaciasaoluis.financeiro.gastosfixos.dto.GastoFixoRequest;
@@ -72,8 +72,8 @@ public class GastoFixoService {
 
     /** Gera as contas do mês atual e do próximo para os gastos fixos ativos. Pode rodar quantas vezes quiser. */
     @Transactional
-    public int generate() {
-        LocalDate atual = inicioDoMes(Datas.hojeLocal(), 0);
+    public int gerarContas() {
+        LocalDate atual = inicioDoMes(Datas.hoje(), 0);
         List<LocalDate> meses = List.of(atual, atual.plusMonths(1));
         int criadas = 0;
         for (GastoFixoEntity gasto : repository.findByAtivoTrue()) {
@@ -98,15 +98,15 @@ public class GastoFixoService {
     public void rotina() {
         if (System.getProperty("tarefa") != null) return;
         try {
-            transacao.executeWithoutResult(estado -> generate());
+            transacao.executeWithoutResult(estado -> gerarContas());
         } catch (RuntimeException erro) {
-            log.error("Gastos fixos: {}", erro.getMessage());
+            log.error("Não foi possível gerar as contas dos gastos fixos", erro);
         }
     }
 
     @Transactional
     GastosFixosResponse listar() {
-        generate();
+        gerarContas();
         List<GastoFixoResponse> itens = repository.listar();
         BigDecimal totalMensal = BigDecimal.ZERO;
         BigDecimal emAbertoNoMes = BigDecimal.ZERO;
@@ -129,14 +129,14 @@ public class GastoFixoService {
         gasto.setCriadoPor(usuarioId);
         String id = repository.saveAndFlush(gasto).getId().toString();
         auditoria.registrar(usuarioId, "create", "recurring_expense", id, null, valores(dados));
-        generate();
+        gerarContas();
         return new GastoFixoSalvoResponse(id, null);
     }
 
     /** Altera o gasto e leva valor, dia, categoria e fornecedor novos para as contas futuras ainda não pagas. */
     @Transactional
     GastoFixoSalvoResponse alterar(String id, GastoFixoRequest dados, UUID usuarioId) {
-        GastoFixoEntity gasto = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new ApiException("Gasto fixo não encontrado.", 404));
+        GastoFixoEntity gasto = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Gasto fixo não encontrado."));
         Object antes = json.readTree(repository.comoJson(gasto.getId()));
         aplicar(dados, gasto);
         repository.saveAndFlush(gasto);
@@ -146,7 +146,7 @@ public class GastoFixoService {
                 dados.variableAmount());
         }
         auditoria.registrar(usuarioId, "update", "recurring_expense", id, antes, valores(dados));
-        generate();
+        gerarContas();
         return new GastoFixoSalvoResponse(id, null);
     }
 
@@ -154,7 +154,7 @@ public class GastoFixoService {
     @Transactional
     GastoFixoSalvoResponse ativar(String id, AtivacaoRequest dados, UUID usuarioId) {
         boolean ativo = Boolean.TRUE.equals(dados.active());
-        GastoFixoEntity gasto = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new ApiException("Gasto fixo não encontrado.", 404));
+        GastoFixoEntity gasto = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Gasto fixo não encontrado."));
         gasto.setAtivo(ativo);
         repository.saveAndFlush(gasto);
         if (!ativo) {
@@ -163,7 +163,7 @@ public class GastoFixoService {
             // Ao retomar, as contas canceladas pela pausa voltam a ficar em aberto (com o valor que já tinham)
             // e os meses que faltarem são gerados de novo.
             repository.reabrirContasCanceladasPelaPausa(gasto.getId());
-            generate();
+            gerarContas();
         }
         auditoria.registrar(usuarioId, ativo ? "resume" : "pause", "recurring_expense", id, null, Map.of("active", ativo));
         return new GastoFixoSalvoResponse(id, ativo);
@@ -172,7 +172,7 @@ public class GastoFixoService {
     /** Excluir: some da lista; as contas já pagas continuam no histórico e as futuras em aberto são removidas. */
     @Transactional
     GastoFixoSalvoResponse excluir(String id, UUID usuarioId) {
-        GastoFixoEntity gasto = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new ApiException("Gasto fixo não encontrado.", 404));
+        GastoFixoEntity gasto = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Gasto fixo não encontrado."));
         Object antes = json.readTree(repository.comoJson(gasto.getId()));
         repository.removerContasFuturas(gasto.getId());
         repository.delete(gasto);
@@ -194,7 +194,7 @@ public class GastoFixoService {
     }
 
     private static String inicio(GastoFixoRequest d) {
-        return d.startsOn() != null ? d.startsOn() : inicioDoMes(Datas.hojeLocal(), 0).toString();
+        return d.startsOn() != null ? d.startsOn() : inicioDoMes(Datas.hoje(), 0).toString();
     }
 
     /** Os dados como ficam na auditoria. */

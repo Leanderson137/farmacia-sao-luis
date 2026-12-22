@@ -58,9 +58,9 @@ export const AbaValidade = () => {
           )}
         </div>
       </div>
-      <MensagemDeErro message={error || lots.error} />
+      <MensagemDeErro message={error || lots.error || alerts.error} />
 
-      {lots.loading && !lots.data ? <Carregando /> : (
+      {!lots.data ? lots.loading && <Carregando /> : (
         <>
           <div className="stk-risk">
             <div className="stk-risk-bar" aria-hidden>

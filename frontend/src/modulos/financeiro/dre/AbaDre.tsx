@@ -40,7 +40,7 @@ export const AbaDre = () => {
         )}
       </div>
       <MensagemDeErro message={error} />
-      {loading && !data ? <Carregando /> : data && (
+      {!data ? loading && <Carregando /> : (
         <div className="fin-dre-layout">
           <section className="fin-card fin-dre">
             <header className="fin-card-head">

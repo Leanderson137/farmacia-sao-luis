@@ -18,7 +18,7 @@ export const AbaNotas = () => {
       </BarraDeFiltros>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : (data ?? []).length === 0 ? <Vazio>Nenhuma nota lançada no período.</Vazio> : (
+        {!data ? loading && <Carregando /> : data.length === 0 ? <Vazio>Nenhuma nota lançada no período.</Vazio> : (
           <Tabela>
             <thead><tr><th>Entrada</th><th>Nota</th><th>Fornecedor</th><th>Emissão</th><th>Lançada em</th><th className="num">Total</th><th /></tr></thead>
             <tbody>

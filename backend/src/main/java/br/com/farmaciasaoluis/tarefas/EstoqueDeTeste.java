@@ -3,7 +3,6 @@ package br.com.farmaciasaoluis.tarefas;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,6 +15,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
+import br.com.farmaciasaoluis.comum.util.Datas;
 import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.estoque.Estoque;
 
@@ -89,7 +89,7 @@ public class EstoqueDeTeste {
     }
 
     private static String addDays(int days) {
-        return LocalDate.now(ZoneOffset.UTC).plusDays(days).toString();
+        return LocalDate.now(Datas.FUSO).plusDays(days).toString();
     }
 
     private String operatorId() {
@@ -140,7 +140,7 @@ public class EstoqueDeTeste {
             return;
         }
         System.out.println("Lançando estoque de teste em " + chosen.size() + " produtos de " + QUOTAS.size() + " categorias...");
-        String stamp = LocalDate.now(ZoneOffset.UTC).toString().replace("-", "").substring(2);
+        String stamp = LocalDate.now(Datas.FUSO).toString().replace("-", "").substring(2);
         long[] stats = new long[5]; // lots, units, belowMinimum, expiringSoon, expired
         BigDecimal[] value = {BigDecimal.ZERO};
         for (int start = 0; start < chosen.size(); start += BATCH) {
@@ -159,7 +159,7 @@ public class EstoqueDeTeste {
                         BigDecimal unitCost = Dinheiro.reais(Math.max(1, Math.round(price * (0.55 + seeded(id, salt + 6) * 0.25) * 100)));
                         // A data entra no número do lote: dá para remover e lançar de novo outro dia sem conflito de validade.
                         String lotNumber = PREFIX + stamp + "-" + id.substring(0, 5).toUpperCase(Locale.ROOT) + (char) ('A' + n);
-                        estoque.receiveIntoLot(new Estoque.ReceiveIntoLot(id, lotNumber, addDays(days - 730), addDays(days),
+                        estoque.darEntrada(new Estoque.EntradaEmLote(id, lotNumber, addDays(days - 730), addDays(days),
                             quantity, unitCost, userId, "entry", null, null, "manual", null, REASON));
                         stats[0]++;
                         stats[1] += quantity;
@@ -208,8 +208,8 @@ public class EstoqueDeTeste {
             List<Lote> batch = lots.subList(start, Math.min(start + BATCH, lots.size()));
             transacao.executeWithoutResult(estado -> {
                 for (Lote lot : batch) {
-                    estoque.applyStockChange(Estoque.StockChange.of(lot.id(), -lot.quantity(), "adjustment", userId)
-                        .reason("Remoção do estoque de teste").ref("manual", null));
+                    estoque.alterarSaldo(Estoque.AlteracaoDeSaldo.de(lot.id(), -lot.quantity(), "adjustment", userId)
+                        .comObservacao("Remoção do estoque de teste").comOrigem("manual", null));
                 }
             });
         }

@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.configuracoes.NotasFiscais;
 import br.com.farmaciasaoluis.estoque.Estoque;
@@ -56,16 +58,16 @@ class DevolucaoService {
     @Transactional
     DevolucaoResponse registrar(String vendaId, DevolucaoRequest dados, UUID usuarioId) {
         boolean cancelamento = "cancellation".equals(dados.kind());
-        VendaEntity venda = vendas.buscarParaAlterar(UUID.fromString(vendaId)).orElseThrow(() -> new ApiException("Venda não encontrada.", 404));
+        VendaEntity venda = vendas.buscarParaAlterar(UUID.fromString(vendaId)).orElseThrow(() -> new NaoEncontradoException("Venda não encontrada."));
         if ("cancelled".equals(venda.getStatus()) || "returned".equals(venda.getStatus())) {
-            throw new ApiException("Esta venda já foi totalmente cancelada ou devolvida.", 409);
+            throw new ConflitoException("Esta venda já foi totalmente cancelada ou devolvida.");
         }
         List<VendaItemEntity> itens = venda.getItens();
 
         List<Pedido> pedidos = new ArrayList<>();
         if (cancelamento) {
             if (itens.stream().anyMatch(item -> item.getQuantidadeDevolvida() > 0)) {
-                throw new ApiException("Esta venda já tem devolução parcial. Use a devolução para os itens restantes.", 409);
+                throw new ConflitoException("Esta venda já tem devolução parcial. Use a devolução para os itens restantes.");
             }
             boolean tudoVolta = !Boolean.FALSE.equals(dados.restockAll());
             for (VendaItemEntity item : itens) pedidos.add(new Pedido(item.getId().toString(), item.getQuantidade(), tudoVolta));
@@ -117,8 +119,8 @@ class DevolucaoService {
             devolucao.getItens().add(devolvido);
             if (volta) {
                 custoDevolvido = custoDevolvido.add(Dinheiro.vezes(item.getCustoUnitario(), quantidade));
-                estoque.applyStockChange(Estoque.StockChange.of(item.getLoteId().toString(), quantidade, "sale_return", usuarioId.toString())
-                    .reason((cancelamento ? "Cancelamento" : "Devolução") + " da venda #" + numeroDaVenda).ref("sale_return", devolucaoId));
+                estoque.alterarSaldo(Estoque.AlteracaoDeSaldo.de(item.getLoteId().toString(), quantidade, "sale_return", usuarioId.toString())
+                    .comObservacao((cancelamento ? "Cancelamento" : "Devolução") + " da venda #" + numeroDaVenda).comOrigem("sale_return", devolucaoId));
             }
         }
 

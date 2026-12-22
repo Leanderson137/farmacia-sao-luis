@@ -33,8 +33,8 @@ public class Produtos {
     }
 
     /** O que o caixa precisa saber do produto. */
-    public record ProdutoParaVenda(String id, String name, String categoryId, BigDecimal salePrice, boolean requiresPrescription,
-                                   boolean retainsPrescription, String controlList, boolean active) {
+    public record ProdutoParaVenda(String id, String nome, String categoriaId, BigDecimal precoDeVenda, boolean exigeReceita,
+                                   boolean retemReceita, String listaDeControle, boolean ativo) {
     }
 
     /** O produto travado até o fim da venda (o preço não muda no meio da venda). */
@@ -57,11 +57,11 @@ public class Produtos {
      * Um produto montado a partir da tabela da CMED. Nasce inativo: só aparece na venda depois da primeira
      * entrada no estoque (nota de compra), que ativa o produto.
      */
-    public record ProdutoDoCatalogo(String name, String activeIngredient, String concentration, String presentation, String manufacturer,
-                                    String sku, String barcode, String categoryId, BigDecimal salePrice, BigDecimal pmc, int minimumStock,
-                                    int alertDaysBeforeExpiry, String anvisaRegistration, String drugType, String tarja, String controlList,
-                                    boolean requiresPrescription, boolean retainsPrescription, String createdBy, String catalogGgrem,
-                                    BigDecimal catalogSalePrice) {
+    public record ProdutoDoCatalogo(String nome, String principioAtivo, String concentracao, String apresentacao, String fabricante,
+                                    String codigoInterno, String codigoDeBarras, String categoriaId, BigDecimal precoDeVenda, BigDecimal pmc, int estoqueMinimo,
+                                    int diasDeAlerta, String registroAnvisa, String tipoDeMedicamento, String tarja, String listaDeControle,
+                                    boolean exigeReceita, boolean retemReceita, String criadoPor, String ggrem,
+                                    BigDecimal precoNaTabela) {
     }
 
     /** Cadastra de uma vez (em lotes de 2000) os produtos vindos da tabela. */
@@ -71,28 +71,28 @@ public class Produtos {
             List<Map<String, Object>> linhas = new ArrayList<>();
             for (ProdutoDoCatalogo p : novos.subList(inicio, Math.min(inicio + 2000, novos.size()))) {
                 Map<String, Object> linha = new LinkedHashMap<>();
-                linha.put("name", p.name());
-                linha.put("active_ingredient", p.activeIngredient());
-                linha.put("concentration", p.concentration());
-                linha.put("presentation", p.presentation());
-                linha.put("manufacturer", p.manufacturer());
-                linha.put("sku", p.sku());
-                linha.put("barcode", p.barcode());
-                linha.put("category_id", p.categoryId());
-                linha.put("sale_price", p.salePrice());
+                linha.put("name", p.nome());
+                linha.put("active_ingredient", p.principioAtivo());
+                linha.put("concentration", p.concentracao());
+                linha.put("presentation", p.apresentacao());
+                linha.put("manufacturer", p.fabricante());
+                linha.put("sku", p.codigoInterno());
+                linha.put("barcode", p.codigoDeBarras());
+                linha.put("category_id", p.categoriaId());
+                linha.put("sale_price", p.precoDeVenda());
                 linha.put("pmc", p.pmc());
-                linha.put("minimum_stock", p.minimumStock());
-                linha.put("alert_days_before_expiry", p.alertDaysBeforeExpiry());
-                linha.put("anvisa_registration", p.anvisaRegistration());
-                linha.put("drug_type", p.drugType());
+                linha.put("minimum_stock", p.estoqueMinimo());
+                linha.put("alert_days_before_expiry", p.diasDeAlerta());
+                linha.put("anvisa_registration", p.registroAnvisa());
+                linha.put("drug_type", p.tipoDeMedicamento());
                 linha.put("tarja", p.tarja());
-                linha.put("control_list", p.controlList());
-                linha.put("requires_prescription", p.requiresPrescription());
-                linha.put("retains_prescription", p.retainsPrescription());
+                linha.put("control_list", p.listaDeControle());
+                linha.put("requires_prescription", p.exigeReceita());
+                linha.put("retains_prescription", p.retemReceita());
                 linha.put("active", false);
-                linha.put("created_by", p.createdBy());
-                linha.put("catalog_ggrem", p.catalogGgrem());
-                linha.put("catalog_sale_price", p.catalogSalePrice());
+                linha.put("created_by", p.criadoPor());
+                linha.put("catalog_ggrem", p.ggrem());
+                linha.put("catalog_sale_price", p.precoNaTabela());
                 linhas.add(linha);
             }
             repository.inserirEmLote(json.writeValueAsString(linhas));

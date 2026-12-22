@@ -17,6 +17,8 @@ import br.com.farmaciasaoluis.compras.pedidos.dto.PedidoCompraFiltro;
 import br.com.farmaciasaoluis.compras.pedidos.dto.PedidoCompraRequest;
 import br.com.farmaciasaoluis.compras.pedidos.dto.PedidoCompraResponse;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.comum.util.Dinheiro;
 
 /**
@@ -41,7 +43,7 @@ public class PedidoCompraService {
 
     @Transactional(readOnly = true)
     PedidoCompraDetalheResponse buscar(String id) {
-        PedidoCompraResponse pedido = repository.buscar(id).orElseThrow(() -> new ApiException("Pedido de compra não encontrado.", 404));
+        PedidoCompraResponse pedido = repository.buscar(id).orElseThrow(() -> new NaoEncontradoException("Pedido de compra não encontrado."));
         return new PedidoCompraDetalheResponse(pedido, repository.itens(id));
     }
 
@@ -55,8 +57,8 @@ public class PedidoCompraService {
 
         PedidoCompraEntity pedido;
         if (id != null) {
-            pedido = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new ApiException("Pedido de compra não encontrado.", 404));
-            if (!"draft".equals(pedido.getStatus())) throw new ApiException("Só é possível editar pedidos em rascunho.", 409);
+            pedido = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Pedido de compra não encontrado."));
+            if (!"draft".equals(pedido.getStatus())) throw new ConflitoException("Só é possível editar pedidos em rascunho.");
             pedido.getItens().clear();
             repository.flush();
         } else {
@@ -88,10 +90,10 @@ public class PedidoCompraService {
     @Transactional
     PedidoCompraDetalheResponse mudarStatus(String id, String status, UUID usuarioId) {
         PedidoCompraEntity pedido = repository.buscarParaAlterar(UUID.fromString(id))
-            .orElseThrow(() -> new ApiException("Pedido de compra não encontrado.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Pedido de compra não encontrado."));
         String antes = pedido.getStatus();
         boolean pode = "sent".equals(status) ? "draft".equals(antes) : List.of("draft", "sent", "partial").contains(antes);
-        if (!pode) throw new ApiException("Não é possível mudar o pedido para este status.", 409);
+        if (!pode) throw new ConflitoException("Não é possível mudar o pedido para este status.");
         pedido.setStatus(status);
         repository.saveAndFlush(pedido);
         auditoria.registrar(usuarioId, "order_" + status, "purchase_order", id, Map.of("status", antes), Map.of("status", status));
@@ -104,16 +106,16 @@ public class PedidoCompraService {
     @Transactional
     public void travarParaReceber(String pedidoId, String fornecedorId) {
         PedidoCompraEntity pedido = repository.buscarParaAlterar(UUID.fromString(pedidoId))
-            .orElseThrow(() -> new ApiException("Pedido de compra não encontrado.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Pedido de compra não encontrado."));
         if (!fornecedorId.equals(pedido.getFornecedorId().toString())) throw new ApiException("O pedido é de outro fornecedor.");
         if (!List.of("sent", "partial", "draft").contains(pedido.getStatus())) {
-            throw new ApiException("Este pedido já foi recebido ou cancelado.", 409);
+            throw new ConflitoException("Este pedido já foi recebido ou cancelado.");
         }
     }
 
     /**
      * Soma (ou, no estorno, subtrai) a quantidade recebida do produto no pedido e atualiza o status:
-     * recebido tudo = received; algo recebido = partial; nada (depois de um estorno) = sent.
+     * recebido tudo = received; algo recebido = partial; nada (depois de um estorno) = sent. Pedido cancelado continua cancelado.
      */
     @Transactional
     public void registrarRecebimento(String pedidoId, Map<String, Integer> quantidadePorProduto, boolean estorno) {
@@ -123,11 +125,15 @@ public class PedidoCompraService {
             if (quantidade == null) continue;
             item.setQuantidadeRecebida(estorno ? Math.max(0, item.getQuantidadeRecebida() - quantidade) : item.getQuantidadeRecebida() + quantidade);
         }
-        if (estorno) {
-            pedido.setStatus(pedido.getItens().stream().anyMatch(i -> i.getQuantidadeRecebida() > 0) ? "partial" : "sent");
-        } else {
-            pedido.setStatus(pedido.getItens().stream().allMatch(i -> i.getQuantidadeRecebida() >= i.getQuantidade()) ? "received" : "partial");
-        }
+        if (!"cancelled".equals(pedido.getStatus())) pedido.setStatus(estorno ? depoisDoEstorno(pedido) : depoisDeReceber(pedido));
         repository.saveAndFlush(pedido);
+    }
+
+    private static String depoisDeReceber(PedidoCompraEntity pedido) {
+        return pedido.getItens().stream().allMatch(item -> item.getQuantidadeRecebida() >= item.getQuantidade()) ? "received" : "partial";
+    }
+
+    private static String depoisDoEstorno(PedidoCompraEntity pedido) {
+        return pedido.getItens().stream().anyMatch(item -> item.getQuantidadeRecebida() > 0) ? "partial" : "sent";
     }
 }

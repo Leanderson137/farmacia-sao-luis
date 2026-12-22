@@ -4,8 +4,9 @@ import { tiposDeMovimentacao } from '@/comum/utils/rotulos'
 import type { MovimentacaoResponse } from '../tipos'
 
 /** As últimas entradas e saídas do produto. */
-export const MovimentacoesDoProduto = ({ movements, loading }: { movements: MovimentacaoResponse[]; loading: boolean }) => {
+export const MovimentacoesDoProduto = ({ movements, loading }: { movements: MovimentacaoResponse[] | null; loading: boolean }) => {
   if (loading) return <Carregando />
+  if (!movements) return null
   if (movements.length === 0) return <Vazio>Sem movimentações.</Vazio>
   return (
     <ul className="stk-moves">

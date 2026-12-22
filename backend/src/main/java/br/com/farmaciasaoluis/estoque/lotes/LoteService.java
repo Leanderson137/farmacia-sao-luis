@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
-import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.comum.web.MensagemResponse;
 import br.com.farmaciasaoluis.estoque.Estoque;
 import br.com.farmaciasaoluis.estoque.lotes.dto.DescarteRequest;
@@ -33,7 +33,7 @@ class LoteService {
     /** Corrige os dados do lote. A situação de validade volta a ser calculada (menos de lote descartado). */
     @Transactional
     LoteResponse corrigir(String id, LoteRequest dados, UUID usuarioId) {
-        LoteEntity lote = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new ApiException("Lote não encontrado.", 404));
+        LoteEntity lote = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Lote não encontrado."));
         Map<String, Object> antes = valores(lote);
         lote.setNumero(dados.lotNumber());
         lote.setFabricacao(dados.manufactureDate() == null ? null : LocalDate.parse(dados.manufactureDate()));
@@ -64,14 +64,14 @@ class LoteService {
     @Transactional
     MensagemResponse descartar(String id, DescarteRequest dados, UUID usuarioId) {
         String motivo = dados.lossReason() != null ? dados.lossReason() : "vencimento";
-        LoteEntity lote = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new ApiException("Lote não encontrado.", 404));
+        LoteEntity lote = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Lote não encontrado."));
         int quantidade = lote.getQuantidade();
         if (quantidade == 0) {
             lote.setStatus("discarded");
             repository.saveAndFlush(lote);
         } else {
-            estoque.applyStockChange(Estoque.StockChange.of(id, -quantidade, "loss", usuarioId.toString()).lossReason(motivo)
-                .reason(dados.reason() != null ? dados.reason() : "Descarte do lote").ref("discard", null));
+            estoque.alterarSaldo(Estoque.AlteracaoDeSaldo.de(id, -quantidade, "loss", usuarioId.toString()).comMotivoDaPerda(motivo)
+                .comObservacao(dados.reason() != null ? dados.reason() : "Descarte do lote").comOrigem("discard", null));
         }
         Map<String, Object> registro = new LinkedHashMap<>();
         registro.put("quantity", quantidade);

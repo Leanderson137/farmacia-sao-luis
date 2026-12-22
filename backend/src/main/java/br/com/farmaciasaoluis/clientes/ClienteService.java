@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.farmaciasaoluis.clientes.dto.ClienteBuscaResponse;
 import br.com.farmaciasaoluis.clientes.dto.ClienteRequest;
 import br.com.farmaciasaoluis.clientes.dto.ClienteResponse;
-import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
 import br.com.farmaciasaoluis.comum.util.Textos;
 
 /** Clientes identificados pelo CPF no caixa. */
@@ -40,7 +40,7 @@ public class ClienteService {
     @Transactional
     ClienteResponse cadastrar(ClienteRequest dados) {
         if (repository.existsByCpf(dados.cpf())) {
-            throw new ApiException("Já existe um cadastro com esse CPF. Pesquise o CPF para localizar o cliente.", 409);
+            throw new ConflitoException("Já existe um cadastro com esse CPF. Pesquise o CPF para localizar o cliente.");
         }
         ClienteEntity cliente = new ClienteEntity();
         cliente.setNome(dados.name());

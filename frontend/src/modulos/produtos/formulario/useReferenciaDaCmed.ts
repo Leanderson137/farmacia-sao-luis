@@ -13,6 +13,7 @@ export const useReferenciaDaCmed = (barcode: string, conhecido: CatalogoResponse
   useEffect(() => {
     if (!codigo) return
     let active = true
+    // É só uma ajuda no cadastro: se a consulta falhar, o formulário continua sem a referência.
     catalogoApi.buscarPorEan(codigo).then((item) => { if (active) setEncontrado({ codigo, item }) }).catch(() => undefined)
     return () => { active = false }
   }, [codigo])

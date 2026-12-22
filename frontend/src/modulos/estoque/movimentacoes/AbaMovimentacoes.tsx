@@ -101,7 +101,7 @@ export const AbaMovimentacoes = () => {
       </div>
 
       <MensagemDeErro message={error} />
-      {loading && !data ? <Carregando /> : rows.length === 0 ? <div className="stk-table"><Vazio>Nenhuma movimentação no período.</Vazio></div> : (
+      {!data ? loading && <Carregando /> : rows.length === 0 ? <div className="stk-table"><Vazio>Nenhuma movimentação no período.</Vazio></div> : (
         <div className="stk-days">
           {days.map((day) => (
             <section key={day.key} className="stk-day">

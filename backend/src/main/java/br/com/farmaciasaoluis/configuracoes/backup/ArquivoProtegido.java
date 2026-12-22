@@ -50,6 +50,11 @@ final class ArquivoProtegido {
         }
     }
 
+    /** O mesmo, para um arquivo que já está na memória. */
+    static boolean protegido(byte[] conteudo) {
+        return conteudo.length >= ASSINATURA.length && Arrays.equals(Arrays.copyOf(conteudo, ASSINATURA.length), ASSINATURA);
+    }
+
     static void proteger(Path origem, Path destino, String senha) throws IOException {
         byte[] sal = aleatorio(16);
         byte[] prefixo = aleatorio(8);

@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -15,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.FalhaInternaException;
 import br.com.farmaciasaoluis.comum.util.Datas;
 import br.com.farmaciasaoluis.financeiro.lancamentos.dto.LancamentoCriadoResponse;
 import br.com.farmaciasaoluis.financeiro.lancamentos.dto.LancamentoFiltro;
@@ -41,7 +41,7 @@ public class LancamentoService {
 
     /** Meio-dia da data (yyyy-mm-dd): é assim que os lançamentos com data informada ficam gravados. */
     public static OffsetDateTime meioDia(String data) {
-        return LocalDate.parse(data).atTime(LocalTime.NOON).atZone(ZoneId.systemDefault()).toOffsetDateTime();
+        return LocalDate.parse(data).atTime(LocalTime.NOON).atZone(Datas.FUSO).toOffsetDateTime();
     }
 
     /** Monta um lançamento já realizado (sem gravar: quem chama completa os vínculos e grava com salvar()). */
@@ -72,14 +72,14 @@ public class LancamentoService {
     /** Lançamento avulso (ex.: tarifa bancária, receita eventual) ou transferência entre contas. */
     @Transactional
     LancamentoCriadoResponse lancar(LancamentoRequest dados, UUID usuarioId) {
-        OffsetDateTime quando = meioDia(dados.occurredAt() != null ? dados.occurredAt() : Datas.hojeUtc());
+        OffsetDateTime quando = meioDia(dados.occurredAt() != null ? dados.occurredAt() : Datas.hoje());
         BigDecimal valor = dados.amount();
         UUID conta = UUID.fromString(dados.accountId());
         if ("transfer".equals(dados.kind())) {
             if (dados.targetAccountId() == null) throw new ApiException("Selecione a conta de destino.");
             if (dados.targetAccountId().equals(dados.accountId())) throw new ApiException("Escolha contas diferentes para a transferência.");
             UUID transferencia = planoDeContas.findByChaveDoSistema("transfer")
-                .orElseThrow(() -> new ApiException("Conta do plano de contas \"transfer\" não encontrada.", 500)).getId();
+                .orElseThrow(() -> new FalhaInternaException("Conta do plano de contas \"transfer\" não encontrada.")).getId();
             UUID grupo = UUID.randomUUID();
             for (String[] lado : new String[][] {{dados.accountId(), "out"}, {dados.targetAccountId(), "in"}}) {
                 LancamentoEntity parte = novo(UUID.fromString(lado[0]), lado[1], valor, quando, transferencia, dados.description(), usuarioId);

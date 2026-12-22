@@ -12,6 +12,9 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
+import br.com.farmaciasaoluis.comum.util.Datas;
 import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.estoque.lotes.LoteEntity;
 import br.com.farmaciasaoluis.estoque.lotes.LoteRepository;
@@ -55,142 +58,143 @@ public class Estoque {
     }
 
     /** Lote travado para alteração (ninguém mais altera até o fim da transação). */
-    public record LockedLot(String id, String productId, String lotNumber, int quantity, BigDecimal unitCost, String status, String expirationDate) {
+    public record LoteTravado(String id, String produtoId, String numero, int quantidade, BigDecimal custoUnitario, String situacao, String validade) {
     }
 
     /**
-     * Uma alteração de saldo. type: entry, purchase, sale, sale_return, adjustment, inventory ou loss.
-     * unitCostOverride: custo gravado na movimentação (padrão: custo atual do lote). Usado nas entradas.
+     * Uma alteração de saldo. tipo: entry, purchase, sale, sale_return, adjustment, inventory ou loss.
+     * custoInformado: custo gravado na movimentação (padrão: custo atual do lote). Usado nas entradas.
      */
-    public record StockChange(String lotId, long delta, String type, String userId, String reason, String lossReason,
-                              String refType, String refId, BigDecimal unitCostOverride) {
+    public record AlteracaoDeSaldo(String loteId, long diferenca, String tipo, String usuarioId, String observacao, String motivoDaPerda,
+                                   String origemTipo, String origemId, BigDecimal custoInformado) {
 
-        public static StockChange of(String lotId, long delta, String type, String userId) {
-            return new StockChange(lotId, delta, type, userId, null, null, null, null, null);
+        public static AlteracaoDeSaldo de(String loteId, long diferenca, String tipo, String usuarioId) {
+            return new AlteracaoDeSaldo(loteId, diferenca, tipo, usuarioId, null, null, null, null, null);
         }
 
-        public StockChange reason(String value) {
-            return new StockChange(lotId, delta, type, userId, value, lossReason, refType, refId, unitCostOverride);
+        public AlteracaoDeSaldo comObservacao(String texto) {
+            return new AlteracaoDeSaldo(loteId, diferenca, tipo, usuarioId, texto, motivoDaPerda, origemTipo, origemId, custoInformado);
         }
 
-        public StockChange lossReason(String value) {
-            return new StockChange(lotId, delta, type, userId, reason, value, refType, refId, unitCostOverride);
+        public AlteracaoDeSaldo comMotivoDaPerda(String motivo) {
+            return new AlteracaoDeSaldo(loteId, diferenca, tipo, usuarioId, observacao, motivo, origemTipo, origemId, custoInformado);
         }
 
-        public StockChange ref(String type, String id) {
-            return new StockChange(lotId, delta, this.type, userId, reason, lossReason, type, id, unitCostOverride);
+        /** De onde veio a alteração (ex.: "sale" e o id da venda). */
+        public AlteracaoDeSaldo comOrigem(String tipoDaOrigem, String idDaOrigem) {
+            return new AlteracaoDeSaldo(loteId, diferenca, tipo, usuarioId, observacao, motivoDaPerda, tipoDaOrigem, idDaOrigem, custoInformado);
         }
     }
 
     /** Resultado de uma alteração de saldo. */
-    public record Applied(String movementId, int balanceAfter, BigDecimal unitCost, LockedLot lot) {
+    public record SaldoAlterado(String movimentacaoId, int saldoDepois, BigDecimal custoUnitario, LoteTravado lote) {
     }
 
-    /** Entrada em lote. type: entry ou purchase. */
-    public record ReceiveIntoLot(String productId, String lotNumber, String manufactureDate, String expirationDate,
-                                 long quantity, BigDecimal unitCost, String userId, String type, String supplierId,
-                                 String goodsReceiptId, String refType, String refId, String reason) {
+    /** Entrada em lote. tipo: entry ou purchase. */
+    public record EntradaEmLote(String produtoId, String numeroDoLote, String fabricacao, String validade,
+                                long quantidade, BigDecimal custoUnitario, String usuarioId, String tipo, String fornecedorId,
+                                String notaDeEntradaId, String origemTipo, String origemId, String observacao) {
     }
 
     /** Resultado de uma entrada: o lote (novo ou existente) e o custo do lote depois da entrada. */
-    public record Received(String lotId, boolean created, BigDecimal unitCost) {
+    public record LoteRecebido(String loteId, boolean criado, BigDecimal custoUnitario) {
     }
 
-    public LockedLot lockLot(String lotId) {
-        return travado(travar(lotId));
+    public LoteTravado travarLote(String loteId) {
+        return travado(travar(loteId));
     }
 
-    private LoteEntity travar(String lotId) {
-        return lotes.buscarParaAlterar(UUID.fromString(lotId)).orElseThrow(() -> new ApiException("Lote não encontrado.", 404));
+    private LoteEntity travar(String loteId) {
+        return lotes.buscarParaAlterar(UUID.fromString(loteId)).orElseThrow(() -> new NaoEncontradoException("Lote não encontrado."));
     }
 
-    private static LockedLot travado(LoteEntity lote) {
-        return new LockedLot(lote.getId().toString(), lote.getProdutoId().toString(), lote.getNumero(), lote.getQuantidade(),
+    private static LoteTravado travado(LoteEntity lote) {
+        return new LoteTravado(lote.getId().toString(), lote.getProdutoId().toString(), lote.getNumero(), lote.getQuantidade(),
             lote.getCustoUnitario(), lote.getStatus(), lote.getValidade().toString());
     }
 
     /** Muda o saldo do lote e grava a movimentação. Perda que zera o lote marca o lote como descartado. */
-    public Applied applyStockChange(StockChange change) {
-        if (change.delta() == 0) {
+    public SaldoAlterado alterarSaldo(AlteracaoDeSaldo alteracao) {
+        if (alteracao.diferenca() == 0) {
             throw new ApiException("A quantidade da movimentação deve ser diferente de zero.");
         }
-        LoteEntity lote = travar(change.lotId());
-        if ("discarded".equals(lote.getStatus()) && change.delta() > 0) {
+        LoteEntity lote = travar(alteracao.loteId());
+        if ("discarded".equals(lote.getStatus()) && alteracao.diferenca() > 0) {
             throw new ApiException("O lote " + lote.getNumero() + " foi descartado e não pode receber entradas.");
         }
-        long saldo = lote.getQuantidade() + change.delta();
+        long saldo = lote.getQuantidade() + alteracao.diferenca();
         if (saldo < 0) {
             throw new ApiException("Saldo insuficiente no lote " + lote.getNumero() + ": disponível " + lote.getQuantidade()
-                + ", solicitado " + Math.abs(change.delta()) + ".");
+                + ", solicitado " + Math.abs(alteracao.diferenca()) + ".");
         }
-        boolean perda = "loss".equals(change.type());
+        boolean perda = "loss".equals(alteracao.tipo());
         lote.setQuantidade((int) saldo);
         if (perda && saldo == 0) lote.setStatus("discarded");
 
         MovimentacaoEntity movimentacao = new MovimentacaoEntity();
         movimentacao.setLoteId(lote.getId());
-        movimentacao.setUsuarioId(UUID.fromString(change.userId()));
-        movimentacao.setTipo(change.type());
-        movimentacao.setQuantidade((int) change.delta());
+        movimentacao.setUsuarioId(UUID.fromString(alteracao.usuarioId()));
+        movimentacao.setTipo(alteracao.tipo());
+        movimentacao.setQuantidade((int) alteracao.diferenca());
         movimentacao.setSaldoDepois((int) saldo);
-        movimentacao.setCustoUnitario(change.unitCostOverride() != null ? change.unitCostOverride() : lote.getCustoUnitario());
-        movimentacao.setMotivoDaPerda(perda ? (change.lossReason() != null ? change.lossReason() : "outro") : null);
-        movimentacao.setObservacao(change.reason());
-        movimentacao.setOrigemTipo(change.refType());
-        movimentacao.setOrigemId(change.refId() == null ? null : UUID.fromString(change.refId()));
+        movimentacao.setCustoUnitario(alteracao.custoInformado() != null ? alteracao.custoInformado() : lote.getCustoUnitario());
+        movimentacao.setMotivoDaPerda(perda ? (alteracao.motivoDaPerda() != null ? alteracao.motivoDaPerda() : "outro") : null);
+        movimentacao.setObservacao(alteracao.observacao());
+        movimentacao.setOrigemTipo(alteracao.origemTipo());
+        movimentacao.setOrigemId(alteracao.origemId() == null ? null : UUID.fromString(alteracao.origemId()));
         String movimentacaoId = movimentacoes.save(movimentacao).getId().toString();
         lotes.flush();
-        return new Applied(movimentacaoId, (int) saldo, lote.getCustoUnitario(), travado(lote));
+        return new SaldoAlterado(movimentacaoId, (int) saldo, lote.getCustoUnitario(), travado(lote));
     }
 
     /**
      * Dá entrada de mercadoria em um lote. Se o lote (produto + número) já existir,
      * soma a quantidade e recalcula o custo do lote pela média ponderada.
      */
-    public Received receiveIntoLot(ReceiveIntoLot input) {
-        if (input.quantity() <= 0) {
+    public LoteRecebido darEntrada(EntradaEmLote entrada) {
+        if (entrada.quantidade() <= 0) {
             throw new ApiException("A quantidade de entrada deve ser maior que zero.");
         }
-        UUID produtoId = UUID.fromString(input.productId());
-        UUID fornecedorId = input.supplierId() == null ? null : UUID.fromString(input.supplierId());
-        LoteEntity lote = lotes.buscarDoProdutoParaAlterar(produtoId, input.lotNumber()).orElse(null);
+        UUID produtoId = UUID.fromString(entrada.produtoId());
+        UUID fornecedorId = entrada.fornecedorId() == null ? null : UUID.fromString(entrada.fornecedorId());
+        LoteEntity lote = lotes.buscarDoProdutoParaAlterar(produtoId, entrada.numeroDoLote()).orElse(null);
         boolean criado = lote == null;
-        BigDecimal custoDoLote = input.unitCost();
+        BigDecimal custoDoLote = entrada.custoUnitario();
         if (lote != null) {
             String validade = lote.getValidade().toString();
-            if (!validade.equals(input.expirationDate())) {
+            if (!validade.equals(entrada.validade())) {
                 String[] partes = validade.split("-");
-                throw new ApiException("O lote " + input.lotNumber() + " já existe com validade " + partes[2] + "/" + partes[1] + "/" + partes[0]
-                    + ". Confira o número do lote e a validade.", 409);
+                throw new ConflitoException("O lote " + entrada.numeroDoLote() + " já existe com validade " + partes[2] + "/" + partes[1] + "/" + partes[0]
+                    + ". Confira o número do lote e a validade.");
             }
             if ("discarded".equals(lote.getStatus())) {
-                throw new ApiException("O lote " + input.lotNumber() + " foi descartado. Cadastre a entrada com outro número de lote.", 409);
+                throw new ConflitoException("O lote " + entrada.numeroDoLote() + " foi descartado. Cadastre a entrada com outro número de lote.");
             }
             BigDecimal valorTotal = Dinheiro.vezes(lote.getCustoUnitario(), lote.getQuantidade())
-                .add(Dinheiro.vezes(input.unitCost(), input.quantity()));
-            custoDoLote = valorTotal.divide(BigDecimal.valueOf(lote.getQuantidade() + input.quantity()), 4, RoundingMode.HALF_UP);
+                .add(Dinheiro.vezes(entrada.custoUnitario(), entrada.quantidade()));
+            custoDoLote = valorTotal.divide(BigDecimal.valueOf(lote.getQuantidade() + entrada.quantidade()), 4, RoundingMode.HALF_UP);
             lote.setCustoUnitario(custoDoLote);
             if (fornecedorId != null) lote.setFornecedorId(fornecedorId);
         } else {
             lote = new LoteEntity();
             lote.setProdutoId(produtoId);
-            lote.setNumero(input.lotNumber());
-            lote.setFabricacao(input.manufactureDate() == null ? null : LocalDate.parse(input.manufactureDate()));
-            lote.setValidade(LocalDate.parse(input.expirationDate()));
-            lote.setCustoUnitario(input.unitCost());
+            lote.setNumero(entrada.numeroDoLote());
+            lote.setFabricacao(entrada.fabricacao() == null ? null : LocalDate.parse(entrada.fabricacao()));
+            lote.setValidade(LocalDate.parse(entrada.validade()));
+            lote.setCustoUnitario(entrada.custoUnitario());
             lote.setFornecedorId(fornecedorId);
-            lote.setNotaDeEntradaId(input.goodsReceiptId() == null ? null : UUID.fromString(input.goodsReceiptId()));
+            lote.setNotaDeEntradaId(entrada.notaDeEntradaId() == null ? null : UUID.fromString(entrada.notaDeEntradaId()));
             lotes.saveAndFlush(lote);
         }
-        applyStockChange(new StockChange(lote.getId().toString(), input.quantity(), input.type(), input.userId(), input.reason(), null,
-            input.refType(), input.refId(), input.unitCost()));
+        alterarSaldo(new AlteracaoDeSaldo(lote.getId().toString(), entrada.quantidade(), entrada.tipo(), entrada.usuarioId(), entrada.observacao(), null,
+            entrada.origemTipo(), entrada.origemId(), entrada.custoUnitario()));
         // Toda entrada ativa o produto: os da tabela da ANVISA ficam inativos até a farmácia receber o primeiro lote.
-        avisos.publishEvent(new EntradaNoEstoque(produtoId, input.unitCost()));
-        return new Received(lote.getId().toString(), criado, custoDoLote);
+        avisos.publishEvent(new EntradaNoEstoque(produtoId, entrada.custoUnitario()));
+        return new LoteRecebido(lote.getId().toString(), criado, custoDoLote);
     }
 
     /** Um lote que pode sair na venda: saldo e custo. */
-    public record LoteParaVenda(String id, int quantity, BigDecimal unitCost) {
+    public record LoteParaVenda(String id, int quantidade, BigDecimal custoUnitario) {
     }
 
     /** FEFO: os lotes válidos do produto, o que vence antes primeiro (travados até o fim da venda). */
@@ -202,12 +206,12 @@ public class Estoque {
     /** Situação do lote para a devolução: vencido ou descartado não volta para o estoque. */
     public boolean vencidoOuDescartado(String loteId) {
         return lotes.findById(UUID.fromString(loteId))
-            .map(l -> "discarded".equals(l.getStatus()) || l.getValidade().isBefore(LocalDate.now())).orElse(true);
+            .map(l -> "discarded".equals(l.getStatus()) || l.getValidade().isBefore(LocalDate.now(Datas.FUSO))).orElse(true);
     }
 
     /** Atualiza o status de validade dos lotes e cria os alertas, como a rotina diária faz. */
     @Transactional
     public void verificarValidades() {
-        alertas.checkExpirations();
+        alertas.verificarValidades();
     }
 }

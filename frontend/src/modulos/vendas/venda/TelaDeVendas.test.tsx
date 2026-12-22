@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Aviso } from '@/comum/utils/erros'
 import { umaCampanha, umaVendaRegistrada, umProduto } from '@/comum/testes/exemplos'
 import { clientesApi } from '@/modulos/clientes'
 import { produtosApi } from '@/modulos/produtos'
@@ -120,5 +121,30 @@ describe('Tela de vendas', () => {
     await lancar(user, '99*Dipirona')
     expect(screen.getByText(/^30 ×/)).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('só havia 30 unidade(s) disponíveis')
+  })
+
+  it('F2 repetido no pagamento registra a venda uma vez só', async () => {
+    let responder: (venda: ReturnType<typeof umaVendaRegistrada>) => void = () => undefined
+    vi.mocked(vendasApi.registrar).mockImplementation(() => new Promise((resolve) => { responder = resolve }))
+    const user = userEvent.setup()
+    render(<TelaDeVendas />)
+    await lancar(user, 'Dipirona')
+    await user.keyboard('{F2}{F2}')
+    await user.click(await screen.findByText('Seguir para o pagamento'))
+    await user.click(await screen.findByRole('radio', { name: /Pix/ }))
+    await user.keyboard('{F2}{F2}{F2}')
+    expect(vendasApi.registrar).toHaveBeenCalledTimes(1)
+    responder(umaVendaRegistrada())
+    expect(await screen.findByText(/Venda .* registrada/)).toBeInTheDocument()
+  })
+
+  it('com o servidor desligado, avisa em vez de dizer que o produto não existe', async () => {
+    const desligado = new Aviso('Não foi possível falar com o servidor. Verifique se o sistema está ligado.')
+    vi.mocked(produtosApi.listar).mockRejectedValue(desligado)
+    vi.mocked(produtosApi.buscarPorCodigo).mockRejectedValue(desligado)
+    const user = userEvent.setup()
+    render(<TelaDeVendas />)
+    await user.type(screen.getByLabelText('Buscar produto'), '7891000000017{Enter}')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível falar com o servidor')
   })
 })

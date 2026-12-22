@@ -35,7 +35,7 @@ class DreService {
 
     @Transactional(readOnly = true)
     DreResponse calcular(DreFiltro filtro) {
-        String hoje = Datas.hojeUtc();
+        String hoje = Datas.hoje();
         String inicio = filtro.start() != null ? Datas.dia(filtro.start()) : hoje.substring(0, 8) + "01";
         String fim = filtro.end() != null ? Datas.dia(filtro.end()) : hoje;
         if (inicio.compareTo(fim) > 0) throw new ApiException("A data inicial deve ser anterior à final.");

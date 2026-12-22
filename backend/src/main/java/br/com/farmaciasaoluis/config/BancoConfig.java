@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 
+import br.com.farmaciasaoluis.comum.util.Datas;
 import com.zaxxer.hikari.HikariDataSource;
 
 /**
@@ -49,6 +50,10 @@ public class BancoConfig {
             .url(jdbcUrl).username(user).password(password == null || password.isEmpty() ? null : password).build();
         dataSource.setMaximumPoolSize(10);
         dataSource.setPoolName("farmacia");
+        // Banco desligado: responde em 10 segundos, em vez de deixar a tela esperando meio minuto.
+        dataSource.setConnectionTimeout(10_000);
+        // O "hoje" do banco (CURRENT_DATE) é o da farmácia, qualquer que seja o fuso do computador.
+        dataSource.setConnectionInitSql("SET TIME ZONE '" + Datas.FUSO + "'");
         return dataSource;
     }
 

@@ -49,7 +49,7 @@ export const FormularioDeGastoFixo = ({ item, preset, chart, onClose, onSaved }:
       <button type="button" className="stk-btn ghost" onClick={onClose}>Cancelar</button>
       <button type="button" className="stk-btn primary" onClick={() => void submit()} disabled={action.busy}>{item ? 'Salvar alterações' : 'Criar gasto fixo'}</button>
     </>}>
-      <MensagemDeErro message={action.error} />
+      <MensagemDeErro message={action.error || suppliers.error} />
       <div className="form-grid">
         <Campo label="Descrição *" className="span-all"><input className="form-control" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Aluguel da loja, salário da Maria..." autoFocus /></Campo>
         <Campo label="Categoria *">

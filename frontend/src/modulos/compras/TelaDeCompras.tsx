@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FileInput, Plus } from 'lucide-react'
-import { Abas, CabecalhoDaPagina } from '@/comum/componentes'
+import { Abas, CabecalhoDaPagina, MensagemDeErro } from '@/comum/componentes'
 import { useConsulta } from '@/comum/hooks/useConsulta'
 import { Layout } from '@/comum/layout/Layout'
 import { escreverDecimal } from '@/comum/utils/formato'
@@ -31,6 +31,7 @@ export const TelaDeCompras = () => {
           <button type="button" className="btn btn-outline-primary" onClick={() => setOrderDraft('novo')} disabled={!suppliers.data?.length}><Plus size={16} />Novo pedido</button>
           <button type="button" className="btn btn-primary" onClick={() => setReceiptDraft({ items: [] })} disabled={!suppliers.data?.length}><FileInput size={16} />Lançar nota de entrada</button>
         </>} />
+      <MensagemDeErro message={suppliers.error} />
       {noSuppliers && tab !== 'suppliers' && <div className="callout warning">Cadastre um fornecedor na aba Fornecedores antes de lançar compras.</div>}
       <Abas value={tab} onChange={setTab} items={[
         { value: 'receipts', label: 'Notas de entrada' }, { value: 'orders', label: 'Pedidos' },

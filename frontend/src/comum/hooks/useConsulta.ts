@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type DependencyList } from 'react'
+import { mensagemDoErro } from '@/comum/utils/erros'
 
 /**
  * Carrega dados da API, com estado de carregamento, erro e recarga. Carrega de novo quando algo de "deps" muda.
@@ -19,8 +20,8 @@ export const useConsulta = <T>(buscar: () => Promise<T>, deps: DependencyList = 
     try {
       const resposta = await buscarAgora.current()
       if (numero === ultima.current) setData(resposta)
-    } catch (err) {
-      if (numero === ultima.current) setError(err instanceof Error ? err.message : 'Não foi possível carregar os dados.')
+    } catch (erro) {
+      if (numero === ultima.current) setError(mensagemDoErro(erro, 'Não foi possível carregar os dados.'))
     } finally {
       if (numero === ultima.current) setLoading(false)
     }

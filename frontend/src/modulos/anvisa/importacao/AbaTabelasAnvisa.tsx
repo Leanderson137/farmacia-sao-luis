@@ -37,7 +37,7 @@ export const AbaTabelasAnvisa = () => {
     }
   }
 
-  if (status.loading && !status.data) return <Carregando />
+  if (!status.data) return status.loading ? <Carregando /> : <MensagemDeErro message={status.error} />
 
   return (
     <>

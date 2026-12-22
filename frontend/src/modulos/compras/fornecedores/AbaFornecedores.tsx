@@ -51,7 +51,7 @@ export const AbaFornecedores = () => {
       </BarraDeFiltros>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : rows.length === 0 ? <Vazio>Nenhum fornecedor cadastrado.</Vazio> : (
+        {!data ? loading && <Carregando /> : rows.length === 0 ? <Vazio>Nenhum fornecedor cadastrado.</Vazio> : (
           <Tabela>
             <thead><tr><th>Fornecedor</th><th>CNPJ</th><th>Contato</th><th className="num">Entrega</th><th className="num">Pagamento</th><th>Última compra</th><th className="num">A pagar</th></tr></thead>
             <tbody>

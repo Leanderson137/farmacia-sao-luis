@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.comum.erro.ApiException;
-import br.com.farmaciasaoluis.comum.validacao.Formatos;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.produtos.Produtos;
 import br.com.farmaciasaoluis.vendas.campanhas.dto.CampanhaRequest;
 import br.com.farmaciasaoluis.vendas.campanhas.dto.CampanhaResponse;
@@ -59,7 +59,7 @@ public class CampanhaService {
 
     @Transactional
     CampanhaResponse atualizar(String id, CampanhaRequest dados) {
-        CampanhaEntity campanha = repository.findById(id(id)).orElseThrow(() -> new ApiException("Campanha não encontrada.", 404));
+        CampanhaEntity campanha = repository.findById(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Campanha não encontrada."));
         aplicar(dados, campanha);
         repository.saveAndFlush(campanha);
         return repository.buscar(id).orElseThrow();
@@ -67,7 +67,7 @@ public class CampanhaService {
 
     @Transactional
     void excluir(String id) {
-        CampanhaEntity campanha = repository.findById(id(id)).orElseThrow(() -> new ApiException("Campanha não encontrada.", 404));
+        CampanhaEntity campanha = repository.findById(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Campanha não encontrada."));
         repository.delete(campanha);
     }
 
@@ -77,8 +77,8 @@ public class CampanhaService {
         if (!d.startsAt().isBefore(d.endsAt())) throw new ApiException("Informe um período válido: o início deve ser antes do fim.");
         UUID produto = id(d.productId());
         UUID categoria = id(d.categoryId());
-        if (produto != null && !produtos.existe(produto)) throw new ApiException("Produto da campanha não encontrado.", 404);
-        if (categoria != null && !produtos.categoriaExiste(categoria)) throw new ApiException("Categoria da campanha não encontrada.", 404);
+        if (produto != null && !produtos.existe(produto)) throw new NaoEncontradoException("Produto da campanha não encontrado.");
+        if (categoria != null && !produtos.categoriaExiste(categoria)) throw new NaoEncontradoException("Categoria da campanha não encontrada.");
         c.setNome(d.name());
         c.setDescontoPercentual(d.discountPercent());
         c.setProdutoId(produto);
@@ -89,8 +89,6 @@ public class CampanhaService {
     }
 
     private static UUID id(String texto) {
-        if (texto == null) return null;
-        if (!texto.matches(Formatos.UUID)) throw new ApiException("Os dados informados são inválidos.");
-        return UUID.fromString(texto);
+        return texto == null ? null : UUID.fromString(texto);
     }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { mensagemDoErro } from '@/comum/utils/erros'
 import { produtosApi } from './api'
 import type { ProdutoResponse } from './tipos'
 
@@ -26,6 +27,7 @@ export const SeletorDeProduto = ({ value, onChange, label, placeholder = 'Buscar
   const [found, setFound] = useState<ProdutoResponse[]>([])
   const [open, setOpen] = useState(false)
   const [highlight, setHighlight] = useState(0)
+  const [error, setError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
   // A lista é posicionada na tela (position: fixed) para não ser cortada por tabelas e modais.
   const [box, setBox] = useState<{ top: number; left: number; width: number } | null>(null)
@@ -37,7 +39,8 @@ export const SeletorDeProduto = ({ value, onChange, label, placeholder = 'Buscar
   useEffect(() => {
     if (!value || knownName !== undefined) return
     let active = true
-    produtosApi.buscar(value).then((product) => { if (active) setChosen({ id: value, name: nomeComCodigo(product) }) }).catch(() => undefined)
+    produtosApi.buscar(value).then((product) => { if (active) setChosen({ id: value, name: nomeComCodigo(product) }) })
+      .catch((erro: unknown) => { if (active) setError(mensagemDoErro(erro)) })
     return () => { active = false }
   }, [value, knownName])
 
@@ -52,10 +55,11 @@ export const SeletorDeProduto = ({ value, onChange, label, placeholder = 'Buscar
           if (!active) return
           const rect = inputRef.current?.getBoundingClientRect()
           if (rect) setBox({ top: rect.bottom + 4, left: rect.left, width: Math.max(rect.width, 380) })
+          setError('')
           setFound(products)
           setHighlight(0)
         })
-        .catch(() => undefined)
+        .catch((erro: unknown) => { if (active) setError(mensagemDoErro(erro)) })
     }, 220)
     return () => { active = false; clearTimeout(timer) }
   }, [term, searching, includeInactive])
@@ -66,6 +70,7 @@ export const SeletorDeProduto = ({ value, onChange, label, placeholder = 'Buscar
     setTyped(null)
     setOpen(false)
     setFound([])
+    setError('')
     onChange(product.id, product)
   }
 
@@ -76,8 +81,13 @@ export const SeletorDeProduto = ({ value, onChange, label, placeholder = 'Buscar
     if (event.key !== 'Enter') return
     event.preventDefault()
     if (/^\d{6,14}$/.test(term)) {
-      const { product } = await produtosApi.buscarPorCodigo(term)
-      if (product) { choose(product); return }
+      try {
+        const { product } = await produtosApi.buscarPorCodigo(term)
+        if (product) { choose(product); return }
+      } catch (erro) {
+        setError(mensagemDoErro(erro))
+        return
+      }
     }
     if (options[highlight]) choose(options[highlight])
   }
@@ -102,6 +112,7 @@ export const SeletorDeProduto = ({ value, onChange, label, placeholder = 'Buscar
         }}
         onKeyDown={(event) => void onKeyDown(event)}
       />
+      {error && <small className="text-danger" role="alert">{error}</small>}
       {open && options.length > 0 && box && (
         <ul className="product-picker-list" id={listId} role="listbox" style={{ top: box.top, left: box.left, width: box.width }}>
           {options.map((product, index) => (

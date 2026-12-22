@@ -34,9 +34,9 @@ export const LivroDeRegistro = () => {
           { key: 'buyerName', label: 'Comprador' }, { key: 'buyerDocument', label: 'Documento comprador' }
         ], rows.map((r) => ({ ...r, type: tiposDeMovimentacao[r.type] })))}><Download size={16} />Exportar livro</button>
       </BarraDeFiltros>
-      <MensagemDeErro message={error} />
+      <MensagemDeErro message={error || products.error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : rows.length === 0 ? <Vazio>Nenhuma movimentação de controlados no período.</Vazio> : (
+        {!data ? loading && <Carregando /> : rows.length === 0 ? <Vazio>Nenhuma movimentação de controlados no período.</Vazio> : (
           <Tabela>
             <thead><tr><th>Data</th><th>Produto</th><th>Lote</th><th>Operação</th><th className="num">Qtd.</th><th className="num">Saldo</th><th>Origem / receita</th></tr></thead>
             <tbody>

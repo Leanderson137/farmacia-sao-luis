@@ -12,7 +12,7 @@ const VISIVEIS = 200
 
 /** Folha de um inventário: contar, salvar aos poucos e encerrar (as diferenças viram ajustes). */
 export const FolhaDeContagem = ({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) => {
-  const { data, reload } = useConsulta(() => inventarioApi.buscar(id), [id])
+  const { data, loading, error, reload } = useConsulta(() => inventarioApi.buscar(id), [id])
   const [counts, setCounts] = useState<Record<string, string>>({})
   const [search, setSearch] = useState('')
   const [onlyDiff, setOnlyDiff] = useState(false)
@@ -64,8 +64,8 @@ export const FolhaDeContagem = ({ id, onClose, onChanged }: { id: string; onClos
       <button type="button" className="btn btn-outline-primary" onClick={() => void save()} disabled={action.busy || !dirty.length}>Salvar contagem ({dirty.length})</button>
       <button type="button" className="btn btn-primary" onClick={() => void close()} disabled={action.busy}><ClipboardCheck size={16} />Encerrar e ajustar estoque</button>
     </>}>
-      <MensagemDeErro message={action.error} />
-      {!data ? <Carregando /> : (
+      <MensagemDeErro message={action.error || error} />
+      {!data ? loading && <Carregando /> : (
         <>
           <div className="d-flex gap-3 flex-wrap align-items-end mb-3">
             <Campo label="Buscar produto, lote ou bipar código" className="w-auto flex-grow-1"><input className="form-control" value={search} onChange={(e) => setSearch(e.target.value)} autoFocus /></Campo>

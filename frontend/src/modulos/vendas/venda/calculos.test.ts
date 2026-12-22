@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { umaCampanha, umProduto } from '@/comum/testes/exemplos'
-import { calcularItem, calcularTotais, campanhaDoProduto, lerBusca, valoresSugeridos } from './calculos'
+import { calcularItem, calcularTotais, campanhaDoProduto, lerBusca, lerValorRecebido, valoresSugeridos } from './calculos'
 
 const item = (salePrice: number, quantity: number, discountPercent = 0) => ({ product: umProduto({ salePrice }), quantity, discountPercent })
 
@@ -36,5 +36,14 @@ describe('cálculos da venda', () => {
     expect(valoresSugeridos(890)).toEqual([890, 1000, 2000, 5000])
     expect(valoresSugeridos(1000)).toEqual([1000, 2000, 5000, 10000])
     expect(valoresSugeridos(0)).toEqual([])
+  })
+
+  it('entende o valor recebido com ponto de milhar ou de centavos', () => {
+    expect(lerValorRecebido('10')).toBe(1000)
+    expect(lerValorRecebido('9.50')).toBe(950)
+    expect(lerValorRecebido('9,50')).toBe(950)
+    expect(lerValorRecebido('1.000')).toBe(100000)
+    expect(lerValorRecebido('1.234,56')).toBe(123456)
+    expect(lerValorRecebido('')).toBe(0)
   })
 })

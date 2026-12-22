@@ -2,6 +2,7 @@ import { type KeyboardEvent, useRef, useState } from 'react'
 import { Download, Plus, Search, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { Carregando, MensagemDeErro, Vazio } from '@/comum/componentes'
+import { useAcao } from '@/comum/hooks/useAcao'
 import { useConsulta } from '@/comum/hooks/useConsulta'
 import { useValorAtrasado } from '@/comum/hooks/useValorAtrasado'
 import { baixarCsv } from '@/comum/utils/csv'
@@ -46,12 +47,13 @@ export const AbaProdutos = ({ header }: { header: HTMLElement | null }) => {
   const total = summary.data?.count ?? rows.length
   const reload = () => { void products.reload(); void summary.reload(); void overview.reload() }
 
-  const exportCsv = async () => baixarCsv('estoque.csv', [
+  const exportacao = useAcao()
+  const exportCsv = () => exportacao.run(async () => baixarCsv('estoque.csv', [
     { key: 'name', label: 'Produto' }, { key: 'categoryName', label: 'Categoria' }, { key: 'barcode', label: 'EAN' },
     { key: 'availableQuantity', label: 'Estoque válido' }, { key: 'minimumStock', label: 'Mínimo' }, { key: 'expiredQuantity', label: 'Vencido' },
     { key: 'averageCost', label: 'Custo médio' }, { key: 'salePrice', label: 'Preço' }, { key: 'stockValue', label: 'Valor em estoque' },
     { key: 'nextExpiration', label: 'Próxima validade' }, { key: 'controlList', label: 'Controle' }
-  ], await produtosApi.listar({ ...filters, sort, limit: 'all' }))
+  ], await produtosApi.listar({ ...filters, sort, limit: 'all' })))
 
   // ↑ ↓ andam pela lista; Enter abre o produto.
   const onListKey = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -69,7 +71,7 @@ export const AbaProdutos = ({ header }: { header: HTMLElement | null }) => {
   const counts = overview.data
   const actions = (
     <div className="stk-actions">
-      <button type="button" className="stk-btn ghost" onClick={() => void exportCsv()} title="Exportar a lista filtrada em CSV"><Download size={16} />Exportar</button>
+      <button type="button" className="stk-btn ghost" onClick={() => void exportCsv()} disabled={exportacao.busy} title="Exportar a lista filtrada em CSV"><Download size={16} />Exportar</button>
       <button type="button" className="stk-btn primary" onClick={() => setEditing('novo')}><Plus size={16} />Novo produto</button>
     </div>
   )
@@ -105,12 +107,12 @@ export const AbaProdutos = ({ header }: { header: HTMLElement | null }) => {
         </label>
       </div>
 
-      <MensagemDeErro message={products.error} />
+      <MensagemDeErro message={exportacao.error || products.error || summary.error || overview.error || categories.error} />
       <div className="stk-table" ref={listRef} onKeyDown={onListKey}>
         <div className="stk-head" aria-hidden>
           <span>Produto</span><span>Estoque</span><span>Próxima validade</span><span className="num">Preço</span><span className="num">Em estoque</span><span />
         </div>
-        {products.loading && !products.data ? <Carregando /> : rows.length === 0 ? (
+        {!products.data ? products.loading && <Carregando /> : rows.length === 0 ? (
           <Vazio>{term ? `Nenhum produto encontrado para “${term}”.`
             : situation === 'all' && (counts?.inactive ?? 0) > 0
               ? 'Nenhum produto ativo ainda. Os produtos da tabela da ANVISA ficam em “Inativos” até a primeira nota de entrada lançada em Compras.'

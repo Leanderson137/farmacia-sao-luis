@@ -14,10 +14,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.com.farmaciasaoluis.comum.operador.Operador;
+import br.com.farmaciasaoluis.comum.validacao.Formatos;
 import br.com.farmaciasaoluis.comum.web.MensagemResponse;
 import br.com.farmaciasaoluis.vendas.campanhas.dto.CampanhaRequest;
 import br.com.farmaciasaoluis.vendas.campanhas.dto.CampanhaResponse;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Pattern;
 
 /** Campanhas de desconto (/api/campaigns). */
 @RestController
@@ -49,12 +51,12 @@ class CampanhaController {
     }
 
     @PutMapping("/{id}")
-    CampanhaResponse atualizar(@PathVariable String id, @Valid @RequestBody CampanhaRequest dados) {
+    CampanhaResponse atualizar(@PathVariable @Pattern(regexp = Formatos.UUID, message = "A campanha é inválida.") String id, @Valid @RequestBody CampanhaRequest dados) {
         return campanhas.atualizar(id, dados);
     }
 
     @DeleteMapping("/{id}")
-    MensagemResponse excluir(@PathVariable String id) {
+    MensagemResponse excluir(@PathVariable @Pattern(regexp = Formatos.UUID, message = "A campanha é inválida.") String id) {
         campanhas.excluir(id);
         return new MensagemResponse("Campanha removida.");
     }

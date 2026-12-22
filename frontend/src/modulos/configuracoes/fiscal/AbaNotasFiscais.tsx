@@ -39,7 +39,7 @@ export const AbaNotasFiscais = () => {
       </BarraDeFiltros>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : (data?.documents ?? []).length === 0 ? <Vazio>Nenhum documento no período.</Vazio> : (
+        {!data ? loading && <Carregando /> : (data?.documents ?? []).length === 0 ? <Vazio>Nenhum documento no período.</Vazio> : (
           <Tabela>
             <thead><tr><th>Venda</th><th>Data</th><th className="num">Total</th><th>Situação</th><th>Número</th><th>Chave</th><th>Mensagem</th></tr></thead>
             <tbody>

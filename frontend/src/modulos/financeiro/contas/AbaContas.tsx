@@ -58,7 +58,7 @@ export const AbaContas = ({ accounts, chart, onChanged }: { accounts: ContaFinan
         {accountId && <button type="button" className="stk-link" onClick={() => setAccountId('')}>Ver todas as contas</button>}
       </div>
       <MensagemDeErro message={error} />
-      {loading && !data ? <Carregando /> : <Extrato rows={rows} showAccount={!accountId} />}
+      {!data ? loading && <Carregando /> : <Extrato rows={rows} showAccount={!accountId} />}
 
       {creating && <NovoLancamento kind={creating} accounts={accounts} chart={chart} accountId={accountId || accounts[0]?.id || ''}
         onClose={() => setCreating(null)} onSaved={() => { setCreating(null); void reload(); onChanged() }} />}

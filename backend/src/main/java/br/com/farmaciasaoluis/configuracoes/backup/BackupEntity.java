@@ -61,14 +61,19 @@ public class BackupEntity {
     /** Cópia da configuração, para devolver depois de uma restauração (a configuração é deste computador, não dos dados). */
     BackupEntity copia() {
         BackupEntity copia = new BackupEntity();
-        copia.setPasta(pasta);
-        copia.setAutomatico(automatico);
-        copia.setHorario(horario);
-        copia.setManter(manter);
-        copia.setSenha(senha);
-        copia.setUltimoAutomaticoEm(ultimoAutomaticoEm);
-        copia.setUltimaSituacao(ultimaSituacao);
-        copia.setUltimaMensagem(ultimaMensagem);
+        copia.copiarDe(this);
         return copia;
+    }
+
+    /** Fica com a configuração e o último resultado de outra (depois de restaurar, a deste computador volta). */
+    void copiarDe(BackupEntity outra) {
+        pasta = outra.pasta;
+        automatico = outra.automatico;
+        horario = outra.horario;
+        manter = outra.manter;
+        senha = outra.senha;
+        ultimoAutomaticoEm = outra.ultimoAutomaticoEm;
+        ultimaSituacao = outra.ultimaSituacao;
+        ultimaMensagem = outra.ultimaMensagem;
     }
 }

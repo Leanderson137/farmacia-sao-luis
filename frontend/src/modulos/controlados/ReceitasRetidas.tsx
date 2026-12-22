@@ -18,7 +18,7 @@ export const ReceitasRetidas = () => {
       </BarraDeFiltros>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : (data ?? []).length === 0 ? <Vazio>Nenhuma receita no período.</Vazio> : (
+        {!data ? loading && <Carregando /> : data.length === 0 ? <Vazio>Nenhuma receita no período.</Vazio> : (
           <Tabela>
             <thead><tr><th>Venda</th><th>Receita</th><th>Prescritor</th><th>Paciente</th><th>Comprador</th><th>Itens</th></tr></thead>
             <tbody>

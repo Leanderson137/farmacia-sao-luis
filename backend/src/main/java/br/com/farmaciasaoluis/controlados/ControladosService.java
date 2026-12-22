@@ -65,7 +65,7 @@ public class ControladosService {
     /** Livro do período, com o saldo corrido de cada produto (partindo do saldo antes do período). */
     @Transactional(readOnly = true)
     LivroResponse livro(LivroFiltro filtro) {
-        String hoje = Datas.hojeUtc();
+        String hoje = Datas.hoje();
         String inicio = filtro.start() != null ? Datas.dia(filtro.start()) : hoje.substring(0, 8) + "01";
         String fim = filtro.end() != null ? Datas.dia(filtro.end()) : hoje;
         List<MovimentoControladoResponse> movimentos = repository.movimentacoes(filtro.productId(), inicio, fim);

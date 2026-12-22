@@ -234,10 +234,10 @@ class FluxoCompletoTest extends TesteDeApi {
     @Order(16)
     void aRotinaDeValidadeNaoDuplicaAlertas() {
         jdbc.update("UPDATE lots SET quantity = 5, expiration_date = CURRENT_DATE + 3 WHERE id = ?::uuid", ids.get("lotA"));
-        AlertaService.Verificacao first = alertas.checkExpirations();
-        AlertaService.Verificacao second = alertas.checkExpirations();
-        assertThat(first.alerts()).isGreaterThan(0);
-        assertThat(second.alerts()).isZero();
+        AlertaService.Verificacao first = alertas.verificarValidades();
+        AlertaService.Verificacao second = alertas.verificarValidades();
+        assertThat(first.alertasNovos()).isGreaterThan(0);
+        assertThat(second.alertasNovos()).isZero();
     }
 
     @Test

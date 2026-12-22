@@ -34,7 +34,7 @@ class RelatorioService {
 
     /** O período informado; sem datas, os últimos N dias até hoje. */
     private static Periodo periodo(PeriodoFiltro filtro, int diasPadrao) {
-        String hoje = Datas.hojeUtc();
+        String hoje = Datas.hoje();
         String inicio = Datas.dia(filtro.start());
         String fim = Datas.dia(filtro.end());
         return new Periodo(inicio != null ? inicio : Datas.somaDias(hoje, -(diasPadrao - 1)), fim != null ? fim : hoje);

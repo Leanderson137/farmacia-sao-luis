@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Printer, RotateCcw, XCircle } from 'lucide-react'
 import { Carregando, MensagemDeErro, Modal, Selo, Tabela } from '@/comum/componentes'
+import { useAcao } from '@/comum/hooks/useAcao'
 import { useConsulta } from '@/comum/hooks/useConsulta'
 import { formatarData, formatarDataHora, formatarDinheiro } from '@/comum/utils/formato'
 import { formasDePagamento, situacoesDaVenda, situacoesFiscais, tiposDeReceita } from '@/comum/utils/rotulos'
@@ -12,6 +13,7 @@ import { corDaSituacao } from './situacoes'
 export const DetalheDaVenda = ({ saleNumber, onClose, onChanged }: { saleNumber: string; onClose: () => void; onChanged: () => void }) => {
   const sale = useConsulta(() => vendasApi.comprovante(saleNumber), [saleNumber])
   const [mode, setMode] = useState<'cancellation' | 'return' | null>(null)
+  const { busy, error, run } = useAcao()
   const s = sale.data
   const canAct = s && (s.status === 'completed' || s.status === 'partially_returned')
   const hasReturns = s?.items?.some((item) => item.returnedQuantity > 0)
@@ -20,11 +22,11 @@ export const DetalheDaVenda = ({ saleNumber, onClose, onChanged }: { saleNumber:
     <Modal open title={`Venda #${saleNumber}`} onClose={onClose} size="lg" footer={s && <>
       {canAct && !hasReturns && <button type="button" className="btn btn-outline-danger me-auto" onClick={() => setMode('cancellation')}><XCircle size={16} />Cancelar venda</button>}
       {canAct && <button type="button" className={`btn btn-outline-secondary ${hasReturns ? 'me-auto' : ''}`} onClick={() => setMode('return')}><RotateCcw size={16} />Devolver itens</button>}
-      <button type="button" className="btn btn-outline-secondary" onClick={() => void imprimirComprovante(saleNumber)}><Printer size={16} />Imprimir</button>
+      <button type="button" className="btn btn-outline-secondary" disabled={busy} onClick={() => void run(() => imprimirComprovante(saleNumber))}><Printer size={16} />Imprimir</button>
       <button type="button" className="btn btn-primary" onClick={onClose}>Fechar</button>
     </>}>
-      <MensagemDeErro message={sale.error} />
-      {!s ? <Carregando /> : (
+      <MensagemDeErro message={sale.error || error} />
+      {!s ? sale.loading && <Carregando /> : (
         <>
           <div className="d-flex flex-wrap gap-3 small text-secondary mb-3">
             <span>{formatarDataHora(s.soldAt)}</span>

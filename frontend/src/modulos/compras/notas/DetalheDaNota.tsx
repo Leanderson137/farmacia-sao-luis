@@ -7,7 +7,7 @@ import { formatarData, formatarDataHora, formatarDinheiro } from '@/comum/utils/
 import { notasApi } from '../api'
 
 export const DetalheDaNota = ({ id, onClose, onChanged }: { id: string; onClose: () => void; onChanged: () => void }) => {
-  const { data, reload } = useConsulta(() => notasApi.buscar(id), [id])
+  const { data, loading, error, reload } = useConsulta(() => notasApi.buscar(id), [id])
   const [cancelReason, setCancelReason] = useState('')
   const [confirmCancel, setConfirmCancel] = useState(false)
   const action = useAcao()
@@ -20,9 +20,9 @@ export const DetalheDaNota = ({ id, onClose, onChanged }: { id: string; onClose:
       {data.status === 'posted' && <button type="button" className="btn btn-outline-danger me-auto" onClick={() => setConfirmCancel(true)}><Undo2 size={16} />Estornar nota</button>}
       <button type="button" className="btn btn-primary" onClick={onClose}>Fechar</button>
     </>}>
-      {!data ? <Carregando /> : (
+      <MensagemDeErro message={action.error || error} />
+      {!data ? loading && <Carregando /> : (
         <>
-          <MensagemDeErro message={action.error} />
           {data.status === 'cancelled' && <div className="callout danger">Nota estornada. {data.notes}</div>}
           <p className="small text-secondary">Emissão {formatarData(data.issueDate)} · lançada em {formatarDataHora(data.receivedAt)}{data.invoiceKey && <> · chave {data.invoiceKey}</>}</p>
           <Tabela>

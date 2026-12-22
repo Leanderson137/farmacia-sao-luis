@@ -33,9 +33,9 @@ export const AbaInventario = () => {
           <Plus size={16} />Novo inventário
         </button>} />
       {hasOpen && <div className="callout info">Há um inventário em contagem. Vendas continuam liberadas: a diferença é aplicada sobre o saldo atual, sem desfazer o que foi vendido durante a contagem.</div>}
-      <MensagemDeErro message={error} />
+      <MensagemDeErro message={error || categories.error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : (data ?? []).length === 0 ? <Vazio>Nenhum inventário realizado.</Vazio> : (
+        {!data ? loading && <Carregando /> : data.length === 0 ? <Vazio>Nenhum inventário realizado.</Vazio> : (
           <Tabela>
             <thead><tr><th>Nº</th><th>Descrição</th><th>Escopo</th><th>Situação</th><th className="num">Contados</th><th className="num">Diferença (custo)</th><th>Início</th><th>Encerramento</th></tr></thead>
             <tbody>

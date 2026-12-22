@@ -22,7 +22,7 @@ export const AbaCampanhas = () => {
       </div>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : campaigns.length === 0 ? <Vazio>Nenhuma campanha cadastrada.</Vazio> : (
+        {!data ? loading && <Carregando /> : campaigns.length === 0 ? <Vazio>Nenhuma campanha cadastrada.</Vazio> : (
           <Tabela>
             <thead><tr><th>Campanha</th><th>Aplica em</th><th className="num">Desconto</th><th>Período</th><th>Situação</th></tr></thead>
             <tbody>

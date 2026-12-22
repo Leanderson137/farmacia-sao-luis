@@ -68,7 +68,7 @@ export const AbaGastosFixos = ({ chart }: { chart: PlanoDeContasResponse[] }) =>
       </div>
       <MensagemDeErro message={error || action.error} />
 
-      {loading && !data ? <Carregando /> : (
+      {!data ? loading && <Carregando /> : (
         <>
           {items.length > 0 && (
             <div className="stk-table">

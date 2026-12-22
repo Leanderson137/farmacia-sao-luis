@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
-import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.estoque.EntradaNoEstoque;
 import br.com.farmaciasaoluis.produtos.cadastro.dto.ProdutoDetalheResponse;
 import br.com.farmaciasaoluis.produtos.cadastro.dto.ProdutoFiltro;
@@ -85,7 +85,7 @@ class ProdutoService {
 
     @Transactional(readOnly = true)
     ProdutoDetalheResponse buscar(String id) {
-        ProdutoResponse produto = repository.buscar(id).orElseThrow(() -> new ApiException("Produto não encontrado.", 404));
+        ProdutoResponse produto = repository.buscar(id).orElseThrow(() -> new NaoEncontradoException("Produto não encontrado."));
         return new ProdutoDetalheResponse(produto, repository.lotes(id));
     }
 
@@ -141,7 +141,7 @@ class ProdutoService {
     @Transactional
     ProdutoDetalheResponse atualizar(String id, ProdutoRequest dados, UUID usuarioId) {
         ProdutoEntity produto = repository.buscarParaAlterar(UUID.fromString(id))
-            .orElseThrow(() -> new ApiException("Produto não encontrado.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Produto não encontrado."));
         Map<String, Object> antes = valores(produto);
         Map<String, Object> depois = valores(dados);
         if (dados.sku() == null) {

@@ -14,7 +14,7 @@ export const SaldosAtuais = () => {
         { key: 'productName', label: 'Produto' }, { key: 'activeIngredient', label: 'Substância' }, { key: 'controlList', label: 'Lista' },
         { key: 'anvisaRegistration', label: 'Registro MS' }, { key: 'lotNumber', label: 'Lote' }, { key: 'expirationDate', label: 'Validade' }, { key: 'quantity', label: 'Quantidade' }
       ], data ?? [])}><Download size={14} /></button>} title="Saldo por lote (base para o inventário do SNGPC)">
-        {loading && !data ? <Carregando /> : (data ?? []).length === 0 ? <Vazio>Nenhum controlado em estoque.</Vazio> : (
+        {!data ? loading && <Carregando /> : data.length === 0 ? <Vazio>Nenhum controlado em estoque.</Vazio> : (
           <Tabela>
             <thead><tr><th>Produto</th><th>Substância</th><th>Lista</th><th>Registro MS</th><th>Lote</th><th>Validade</th><th className="num">Quantidade</th></tr></thead>
             <tbody>

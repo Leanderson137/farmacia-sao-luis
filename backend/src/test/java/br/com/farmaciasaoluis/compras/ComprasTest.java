@@ -25,7 +25,7 @@ class ComprasTest extends TesteDeApi {
         assertThat(post("/suppliers", map("cnpj", "11.111.111/1111-11", "legalName", "Inválido")).status()).isEqualTo(400);
         ok(post("/suppliers", map("cnpj", "04.252.011/0001-10", "legalName", "Distribuidora Norte")), 201);
         assertThat(erro(post("/suppliers", map("cnpj", "04252011000110", "legalName", "Repetida")), 409))
-            .isEqualTo("Já existe um registro com esses dados.");
+            .isEqualTo("Já existe um fornecedor com este CNPJ.");
     }
 
     @Test
@@ -71,6 +71,17 @@ class ComprasTest extends TesteDeApi {
         JsonNode lote = ok(get("/products/" + produto)).get("lots").get(0);
         assertThat(lote.get("quantity").asInt()).isZero();
         assertThat(any(ok(get("/finance/payables?status=cancelled")), c -> id(c).equals(contaId))).isTrue();
+    }
+
+    @Test
+    void estornarUmaNotaNaoReabreOPedidoCancelado() {
+        String produto = produto("Analgésicos", 12);
+        String pedidoId = id(ok(post("/purchases/orders", map("supplierId", fornecedor(), "expectedDate", day(5),
+            "items", List.of(map("productId", produto, "quantity", 10, "unitCost", 3)))), 201));
+        String notaId = id(ok(post("/purchases/receipts", nota(pedidoId, produto, "C1", 4)), 201));
+        ok(post("/purchases/orders/" + pedidoId + "/cancel", null));
+        ok(post("/purchases/receipts/" + notaId + "/cancel", map("reason", "Mercadoria devolvida")));
+        assertThat(ok(get("/purchases/orders/" + pedidoId)).get("status").asString()).isEqualTo("cancelled");
     }
 
     private Map<String, Object> nota(String pedido, String produto, String lote, int quantidade) {

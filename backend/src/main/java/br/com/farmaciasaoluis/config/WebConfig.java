@@ -7,7 +7,6 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
@@ -24,6 +23,7 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.resource.PathResourceResolver;
 
+import br.com.farmaciasaoluis.comum.web.MensagemResponse;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -121,8 +121,8 @@ public class WebConfig implements WebMvcConfigurer {
         }
 
         @RequestMapping("/api/**")
-        public ResponseEntity<Map<String, String>> apiNotFound() {
-            return ResponseEntity.status(404).body(Map.of("message", "Rota não encontrada."));
+        public ResponseEntity<MensagemResponse> rotaDaApiNaoEncontrada() {
+            return ResponseEntity.status(404).body(new MensagemResponse("Rota não encontrada."));
         }
 
         @RequestMapping("/")
@@ -131,7 +131,7 @@ public class WebConfig implements WebMvcConfigurer {
             if (Files.isReadable(index)) {
                 return ResponseEntity.ok().cacheControl(CacheControl.noCache()).header("Content-Type", "text/html; charset=utf-8").body(Files.readString(index));
             }
-            return ResponseEntity.ok(Map.of("message", "API Farmácia São Luís funcionando."));
+            return ResponseEntity.ok(new MensagemResponse("API Farmácia São Luís funcionando."));
         }
     }
 }

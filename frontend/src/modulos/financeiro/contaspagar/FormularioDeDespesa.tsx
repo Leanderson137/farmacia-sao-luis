@@ -27,7 +27,7 @@ export const FormularioDeDespesa = ({ chart, onClose, onSaved }: { chart: PlanoD
       <button type="button" className="stk-btn ghost" onClick={onClose}>Cancelar</button>
       <button type="button" className="stk-btn primary" onClick={() => void create()} disabled={action.busy}>Salvar despesa</button>
     </>}>
-      <MensagemDeErro message={action.error} />
+      <MensagemDeErro message={action.error || suppliers.error} />
       <div className="form-grid">
         <Campo label="Descrição *" className="span-all"><input className="form-control" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Aluguel de dezembro, energia, contador..." autoFocus /></Campo>
         <Campo label="Categoria *">

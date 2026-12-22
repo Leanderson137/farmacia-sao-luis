@@ -36,7 +36,7 @@ export const AbaTaxas = ({ chart, reloadChart }: { chart: PlanoDeContasResponse[
   )
   return (
     <>
-      <MensagemDeErro message={action.error} />
+      <MensagemDeErro message={action.error || settings.error} />
       <section className="fin-card">
         <header className="fin-card-head">
           <div>

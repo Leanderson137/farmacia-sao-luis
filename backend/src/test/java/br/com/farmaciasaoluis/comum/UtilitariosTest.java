@@ -3,6 +3,8 @@ package br.com.farmaciasaoluis.comum;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
 
 import org.junit.jupiter.api.Test;
 
@@ -43,6 +45,8 @@ class UtilitariosTest {
         assertThat(Datas.somaMeses("2027-01-10", 2)).isEqualTo("2027-03-10");
         assertThat(Datas.somaDias("2027-12-31T10:00:00Z", 1)).isEqualTo("2028-01-01");
         assertThat(Datas.dia("2027-05-04T13:00:00.000Z")).isEqualTo("2027-05-04");
+        // 22h do dia 31 na farmácia já é dia 1º em UTC: a venda continua sendo do dia 31.
+        assertThat(Datas.dia(Instant.parse("2027-01-01T01:00:00Z"))).isEqualTo(LocalDate.of(2026, 12, 31));
     }
 
     @Test

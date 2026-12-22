@@ -66,7 +66,7 @@ export const FormularioDaNota = ({ draft, suppliers, onClose, onSaved }: {
       <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Cancelar</button>
       <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={action.busy}>{action.busy ? 'Lançando...' : 'Lançar nota e dar entrada'}</button>
     </>}>
-      <MensagemDeErro message={action.error} />
+      <MensagemDeErro message={action.error || factoryPrices.error} />
       <div className="form-grid">
         <Campo label="Fornecedor *" className="span-2">
           <select className="form-select" value={head.supplierId} onChange={(e) => setHead({ ...head, supplierId: e.target.value })} disabled={Boolean(draft.purchaseOrderId)}>

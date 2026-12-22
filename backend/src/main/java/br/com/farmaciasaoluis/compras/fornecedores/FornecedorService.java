@@ -14,7 +14,7 @@ import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.compras.fornecedores.dto.FornecedorFiltro;
 import br.com.farmaciasaoluis.compras.fornecedores.dto.FornecedorRequest;
 import br.com.farmaciasaoluis.compras.fornecedores.dto.FornecedorResponse;
-import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 
 /** Cadastro de fornecedores (CNPJ validado, prazos de entrega e de pagamento). */
 @Service
@@ -39,7 +39,7 @@ public class FornecedorService {
 
     @Transactional(readOnly = true)
     FornecedorResponse buscar(String id) {
-        return repository.buscar(id).orElseThrow(() -> new ApiException("Fornecedor não encontrado.", 404));
+        return repository.buscar(id).orElseThrow(() -> new NaoEncontradoException("Fornecedor não encontrado."));
     }
 
     @Transactional
@@ -54,7 +54,7 @@ public class FornecedorService {
     @Transactional
     FornecedorResponse atualizar(String id, FornecedorRequest dados, UUID usuarioId) {
         FornecedorEntity fornecedor = repository.findById(UUID.fromString(id))
-            .orElseThrow(() -> new ApiException("Fornecedor não encontrado.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Fornecedor não encontrado."));
         aplicar(dados, fornecedor);
         repository.saveAndFlush(fornecedor);
         auditoria.registrar(usuarioId, "update", "supplier", id, null, valores(dados));

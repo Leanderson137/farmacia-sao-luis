@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { Aviso } from '@/comum/utils/erros'
 import { useConsulta } from './useConsulta'
 
 describe('useConsulta', () => {
@@ -15,7 +16,7 @@ describe('useConsulta', () => {
   })
 
   it('guarda o erro e carrega de novo quando pedem', async () => {
-    const buscar = vi.fn().mockRejectedValueOnce(new Error('Servidor desligado')).mockResolvedValueOnce('ok')
+    const buscar = vi.fn().mockRejectedValueOnce(new Aviso('Servidor desligado')).mockResolvedValueOnce('ok')
     const { result } = renderHook(() => useConsulta(buscar))
     await waitFor(() => expect(result.current.error).toBe('Servidor desligado'))
     await act(() => result.current.reload())

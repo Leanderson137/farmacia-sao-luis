@@ -26,7 +26,7 @@ public @interface NaoFutura {
     class Validador implements ConstraintValidator<NaoFutura, String> {
         @Override
         public boolean isValid(String valor, ConstraintValidatorContext contexto) {
-            return valor == null || !valor.matches("^\\d{4}-\\d{2}-\\d{2}$") || valor.compareTo(Datas.hojeUtc()) <= 0;
+            return valor == null || !valor.matches("^\\d{4}-\\d{2}-\\d{2}$") || valor.compareTo(Datas.hoje()) <= 0;
         }
     }
 }

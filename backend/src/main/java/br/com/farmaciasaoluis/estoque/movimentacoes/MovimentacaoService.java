@@ -47,8 +47,8 @@ class MovimentacaoService {
         if ("adjustment".equals(dados.type())) {
             if (dados.newQuantity() == null) throw new ApiException("Informe a nova quantidade.");
             if (dados.reason() == null) throw new ApiException("Informe o motivo do ajuste.");
-            Estoque.LockedLot lote = estoque.lockLot(dados.lotId());
-            diferenca = dados.newQuantity() - lote.quantity();
+            Estoque.LoteTravado lote = estoque.travarLote(dados.lotId());
+            diferenca = dados.newQuantity() - lote.quantidade();
             if (diferenca == 0) throw new ApiException("A nova quantidade é igual ao saldo atual do lote.");
         } else {
             if (dados.quantity() == null) throw new ApiException("Informe a quantidade.");
@@ -59,14 +59,14 @@ class MovimentacaoService {
             if (dados.lossReason() == null) throw new ApiException("Selecione o motivo da perda.");
             motivo = dados.lossReason();
         }
-        Estoque.Applied feita = estoque.applyStockChange(new Estoque.StockChange(dados.lotId(), diferenca, dados.type(),
+        Estoque.SaldoAlterado feita = estoque.alterarSaldo(new Estoque.AlteracaoDeSaldo(dados.lotId(), diferenca, dados.type(),
             usuarioId.toString(), dados.reason(), motivo, "manual", null, null));
         Map<String, Object> registro = new LinkedHashMap<>();
         registro.put("delta", diferenca);
-        registro.put("balanceAfter", feita.balanceAfter());
+        registro.put("balanceAfter", feita.saldoDepois());
         registro.put("lossReason", motivo);
         registro.put("reason", dados.reason());
         auditoria.registrar(usuarioId, "movement_" + dados.type(), "lot", dados.lotId(), null, registro);
-        return new MovimentacaoRegistradaResponse(feita.movementId(), diferenca, feita.balanceAfter());
+        return new MovimentacaoRegistradaResponse(feita.movimentacaoId(), diferenca, feita.saldoDepois());
     }
 }

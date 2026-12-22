@@ -105,6 +105,10 @@ nunca é alterado. Para recriar o banco do zero: `npm run tarefa -- bancoReset -
 
 `npm test` na raiz roda os dois lados. No VS Code: **Terminal → Executar Tarefa… → Farmácia: rodar os testes**.
 
+**No GitHub** eles rodam sozinhos a cada envio (`.github/workflows/testes.yml`), com um banco vazio criado só para isso:
+testes do backend, regras do código, contrato da API, geração das telas e testes do frontend. O resultado aparece na aba
+**Actions** do repositório: verde passou, vermelho falhou (abra o item vermelho para ver qual teste).
+
 **Backend** (`backend/src/test`, JUnit 5 + AssertJ). Precisa de `TEST_DATABASE_URL` no `backend/.env` apontando para um
 banco **separado**: cada classe de teste começa com ele vazio. Os testes sobem o sistema de verdade numa porta livre e
 falam com a API (base em `TesteDeApi.java`), com as rotinas automáticas desligadas e o registro em
@@ -118,6 +122,9 @@ falam com a API (base em `TesteDeApi.java`), com as rotinas automáticas desliga
 | `financeiro/FinanceiroTest` | contas parceladas sem perder centavos, pagar e receber, transferência, plano de contas, DRE |
 | `controlados/ControladosTest` | receita obrigatória e registrada, data futura recusada, saldos por lote, livro |
 | `configuracoes/backup/BackupTest` | backup e restauração de verdade (pg_dump), senha, confirmação, apagar (pulado se não houver pg_dump) |
+| `vendas/venda/CalculoDaVendaTest` | as contas da venda: ordem dos descontos, rateio dos centavos, item de graça |
+| `anvisa/importacao/LeituraDasTabelasTest` | a leitura dos arquivos da CMED e da ANVISA |
+| `config/ErrosDaApiTest`, `comum/erro/ErrosTest` | o que a tela recebe quando algo dá errado |
 | `configuracoes/backup/ArquivoProtegidoTest` | proteção dos backups com senha (senha errada e arquivo cortado são recusados) |
 | `comum/UtilitariosTest`, `comum/ValidacaoTest` | arredondamento, datas, textos, CPF e CNPJ |
 | `config/ContratoDaApiTest` | o contrato guardado no frontend está em dia, e todo pedido recebido é validado (`@Valid`) |
@@ -293,7 +300,7 @@ farmaciasaoluis/
 ├── controlados/                /api/controlled — livro, saldos e receitas retidas
 ├── relatorios/                 /api/reports — ABC, giro, valor do estoque, vendas, perdas, validades
 ├── auditoria/                  /api/audit — trilha de auditoria (usada por todos)
-├── comum/                      erro/ (ApiException, TratadorDeErros), validacao/ (@Cpf, @Cnpj, @Valor...),
+├── comum/                      erro/ (exceções, TratadorDeErros, ErrosDoBanco), validacao/ (@Cpf, @Cnpj, @Valor...),
 │                               web/ (ajustes das requisições), operador/ (Operador), util/ (Dinheiro, Datas, Textos)
 ├── config/                     banco, JSON, telas, migrações (Flyway), rotinas, documentação da API
 └── tarefas/                    estoqueTeste, zerarDados, bancoReset, migrar
@@ -307,6 +314,23 @@ farmaciasaoluis/
   produto (os da tabela da ANVISA começam inativos).
 - **Validação:** as regras ficam no Request; o primeiro erro, na ordem dos campos, volta como `{"message": "..."}`
   (`comum/erro/TratadorDeErros`). Valor do tipo errado (ex.: "abc" na quantidade) responde a mensagem da regra do campo.
+- **Erros:** o Service lança a exceção que diz o motivo, e só o `comum/erro` sabe o código HTTP:
+
+  | Situação | O que lançar | Resposta |
+  |---|---|---|
+  | O pedido não pode ser atendido como veio | `ApiException` | 400 |
+  | O registro não existe | `NaoEncontradoException` | 404 |
+  | A situação do registro não permite, ou ele já existe | `ConflitoException` | 409 |
+  | Algo falhou do lado do sistema (disco, configuração) | `FalhaInternaException`, com a causa | 500 e registro no log |
+
+  Erros do PostgreSQL são traduzidos por `ErrosDoBanco` (repetido, em uso, banco desligado). A mensagem de cada registro
+  repetido fica no próprio módulo (`ProdutosRepetidos`, `ComprasRepetidas`...). Defeito inesperado mostra um aviso geral na
+  tela, e o detalhe técnico vai só para `backend/logs`.
+- **Classes grandes são divididas por assunto.** A venda: `VendaService` (a ordem dos passos), `SeparacaoDeLotes` (de quais
+  lotes sai) e `CalculoDaVenda` (só contas). O backup: `BackupService`, `BackupAutomatico`, `RestauracaoService`,
+  `CopiaDoBanco` e `PastaDeBackups`. A importação: `ImportacaoService`, `ListaDaCmed` e `RegistrosDaAnvisa`.
+- **Datas:** "hoje" é sempre `Datas.hoje()`, no fuso da farmácia (America/Fortaleza), e o banco usa o mesmo fuso. Em UTC o dia
+  viraria às 21h.
 - **Para achar algo:** pense na tela e na funcionalidade. Ex.: a regra de vencimento está em `estoque/validade/`;
   o SQL da DRE está em `financeiro/dre/DreRepository.java`.
 - Os nomes no JSON (e nas colunas do banco) são em inglês; as classes e os campos Java, em português.
@@ -324,7 +348,7 @@ src/
 ├── app/                        rotas do Next.js: uma pasta por endereço, só abre a tela do módulo
 ├── modulos/
 │   ├── vendas/
-│   │   ├── venda/              PDV: TelaDeVendas, useVenda (regras), useAtalhos (teclado), calculos, etapas/, componentes/, estilos/
+│   │   ├── venda/              PDV: TelaDeVendas, useVenda (etapas) e um hook por assunto (useCarrinho, useClienteDaVenda, usePagamento, useAtalhos), calculos, pedido
 │   │   ├── historico/          histórico, detalhe, devolução e cancelamento
 │   │   └── campanhas/          aba Campanhas (aparece em Configurações)
 │   ├── estoque/                produtos/, lotes/, validade/, movimentacoes/, inventario/, anvisa/
@@ -339,7 +363,7 @@ src/
     ├── hooks/                  useConsulta (carregar), useAcao (salvar), useValorAtrasado (esperar parar de digitar)
     ├── layout/, navegacao/     menu lateral, links e parâmetros da URL
     ├── estilos/                cores e variáveis (base.css) e as listas do Estoque e do Financeiro (listas.css)
-    └── utils/                  centavos, formato, datas, cpf, csv, rotulos
+    └── utils/                  centavos, formato, datas, cpf, csv, erros, rotulos
 ```
 
 Cada módulo tem os mesmos arquivos na raiz:
@@ -356,6 +380,9 @@ Cada módulo tem os mesmos arquivos na raiz:
 - **Nomes:** arquivos, componentes, hooks e funções em português; os campos do JSON e as propriedades dos componentes
   (`title`, `onClose`) em inglês.
 - **Dinheiro:** conta em centavos inteiros (`comum/utils/centavos.ts`), com a mesma regra de `Dinheiro.java`.
+- **Erros:** toda chamada à API passa por `useConsulta` (carregar) ou `useAcao` (salvar), que guardam a mensagem, e a tela mostra
+  com `MensagemDeErro`. Lista vazia ("Nenhum pedido") só aparece quando a busca deu certo. O `useAcao` faz uma ação de cada
+  vez: clique duplo ou tecla repetida não envia de novo. Mensagem feita para a pessoa é um `Aviso` (`comum/utils/erros.ts`).
 
 #### O contrato entre o backend e o frontend
 

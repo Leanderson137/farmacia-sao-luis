@@ -27,7 +27,7 @@ export const AbaContasPagar = ({ accounts, onChanged, onCreate }: { accounts: Co
   const rows = [...source].filter((r) => !term || `${r.description} ${r.supplierName ?? ''} ${r.chartAccountName ?? ''}`.toLowerCase().includes(term))
     .sort((a, b) => bucket === 'done' ? b.dueDate.localeCompare(a.dueDate) : a.dueDate.localeCompare(b.dueDate))
   const total = rows.reduce((s, r) => s + (bucket === 'done' || bucket === 'cancelled' ? r.amount : r.openAmount), 0)
-  const loading = bucket === 'done' || bucket === 'cancelled' ? closed.loading && !closed.data : pending.loading && !pending.data
+  const shown = bucket === 'done' || bucket === 'cancelled' ? closed : pending
 
   const cancel = async (row: ContaPagarResponse) => {
     const reason = window.prompt('Motivo do cancelamento:')
@@ -55,7 +55,7 @@ export const AbaContasPagar = ({ accounts, onChanged, onCreate }: { accounts: Co
       </div>
       <MensagemDeErro message={pending.error || closed.error || action.error} />
       <div className="stk-table">
-        {loading ? <Carregando /> : rows.length === 0 ? <Vazio>{bucket === 'late' ? 'Nenhuma conta vencida.' : 'Nenhuma conta aqui.'}</Vazio> : rows.map((row) => {
+        {!shown.data ? shown.loading && <Carregando /> : rows.length === 0 ? <Vazio>{bucket === 'late' ? 'Nenhuma conta vencida.' : 'Nenhuma conta aqui.'}</Vazio> : rows.map((row) => {
           const open = ['open', 'partial'].includes(row.status)
           return (
             <div key={row.id} className="fin-row">

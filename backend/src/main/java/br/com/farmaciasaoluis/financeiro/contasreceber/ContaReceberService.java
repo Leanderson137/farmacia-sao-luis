@@ -13,6 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.comum.util.Datas;
 import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.comum.validacao.Formatos;
@@ -76,11 +78,11 @@ public class ContaReceberService {
     /** Recebe a conta (total ou em parte) e lança a entrada na conta financeira escolhida. */
     @Transactional
     ContaRecebidaResponse receber(String id, RecebimentoRequest dados, UUID usuarioId) {
-        String recebidoEm = dados.receivedAt() != null ? dados.receivedAt() : Datas.hojeUtc();
+        String recebidoEm = dados.receivedAt() != null ? dados.receivedAt() : Datas.hoje();
         ContaReceberEntity conta = repository.buscarParaAlterar(UUID.fromString(id))
-            .orElseThrow(() -> new ApiException("Conta a receber não encontrada.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Conta a receber não encontrada."));
         if ("received".equals(conta.getStatus()) || "cancelled".equals(conta.getStatus())) {
-            throw new ApiException("Esta conta já foi recebida ou cancelada.", 409);
+            throw new ConflitoException("Esta conta já foi recebida ou cancelada.");
         }
         long valorCentavos = Dinheiro.centavos(conta.getValor());
         long emAberto = valorCentavos - Dinheiro.centavos(conta.getValorRecebido());
@@ -88,7 +90,7 @@ public class ContaReceberService {
         if (Dinheiro.centavos(valor) > emAberto) throw new ApiException("O valor recebido é maior que o saldo em aberto.");
         long recebidoCentavos = Dinheiro.centavos(conta.getValorRecebido()) + Dinheiro.centavos(valor);
         conta.setValorRecebido(Dinheiro.reais(recebidoCentavos));
-        conta.setStatus(Financeiro.statusFor(valorCentavos, recebidoCentavos, "received"));
+        conta.setStatus(Financeiro.situacaoPeloPago(valorCentavos, recebidoCentavos, "received"));
         repository.saveAndFlush(conta);
         LancamentoEntity entrada = LancamentoService.novo(UUID.fromString(dados.accountId()), "in", valor,
             LancamentoService.meioDia(recebidoEm), conta.getCategoriaId(), "Recebimento: " + conta.getDescricao(), usuarioId);
@@ -146,8 +148,8 @@ public class ContaReceberService {
         }
         repository.flush();
         if (resta > 0) {
-            throw new ApiException("Não há valor suficiente em aberto nas contas a receber desta venda para o estorno no cartão. "
-                + "Use reembolso em dinheiro ou Pix.", 409);
+            throw new ConflitoException("Não há valor suficiente em aberto nas contas a receber desta venda para o estorno no cartão. "
+                + "Use reembolso em dinheiro ou Pix.");
         }
     }
 }

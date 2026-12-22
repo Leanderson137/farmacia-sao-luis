@@ -29,12 +29,12 @@ public class AlertaService {
     }
 
     /** Resultado da verificação: lotes que mudaram de situação e alertas novos. */
-    public record Verificacao(int updated, int alerts) {
+    public record Verificacao(int lotesAtualizados, int alertasNovos) {
     }
 
     /** Atualiza a situação de validade dos lotes e cria alertas. Ignora lotes zerados ou descartados. */
     @Transactional
-    public Verificacao checkExpirations() {
+    public Verificacao verificarValidades() {
         int atualizados = repository.atualizarSituacaoDosLotes();
         int alertas = repository.criarAlertas();
         return new Verificacao(atualizados, alertas);
@@ -46,10 +46,10 @@ public class AlertaService {
     public void rotinaDiaria() {
         if (System.getProperty("tarefa") != null) return;
         try {
-            Verificacao resultado = transacao.execute(estado -> checkExpirations());
-            log.info("Validades verificadas: {} lote(s) atualizado(s), {} alerta(s) novo(s).", resultado.updated(), resultado.alerts());
+            Verificacao resultado = transacao.execute(estado -> verificarValidades());
+            log.info("Validades verificadas: {} lote(s) atualizado(s), {} alerta(s) novo(s).", resultado.lotesAtualizados(), resultado.alertasNovos());
         } catch (RuntimeException erro) {
-            log.error("Erro na verificação de validades: {}", erro.getMessage());
+            log.error("Erro na verificação de validades", erro);
         }
     }
 

@@ -2,22 +2,25 @@ package br.com.farmaciasaoluis.comum.util;
 
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 
-/** Datas no formato que as telas e o banco usam (AAAA-MM-DD). */
+/** Datas no formato que as telas e o banco usam (AAAA-MM-DD), sempre no fuso da farmácia. */
 public final class Datas {
+
+    /** O fuso da farmácia. O dia vira à meia-noite daqui: em UTC ele viraria às 21h, e a venda da noite cairia no dia seguinte. */
+    public static final ZoneId FUSO = ZoneId.of("America/Fortaleza");
 
     private Datas() {
     }
 
-    /** A data de hoje em UTC. */
-    public static String hojeUtc() {
-        return LocalDate.now(ZoneOffset.UTC).toString();
+    /** A data de hoje na farmácia. */
+    public static String hoje() {
+        return LocalDate.now(FUSO).toString();
     }
 
-    /** A data de hoje no fuso do computador. */
-    public static String hojeLocal() {
-        return LocalDate.now().toString();
+    /** O dia, na farmácia, em que um instante aconteceu. */
+    public static LocalDate dia(Instant instante) {
+        return instante.atZone(FUSO).toLocalDate();
     }
 
     /** Só a data (AAAA-MM-DD) de um texto que pode vir com hora; null continua null. */
@@ -29,11 +32,6 @@ public final class Datas {
     /** Soma dias a uma data (AAAA-MM-DD). */
     public static String somaDias(String data, long dias) {
         return LocalDate.parse(data.substring(0, 10)).plusDays(dias).toString();
-    }
-
-    /** A data (em UTC) de um instante com hora, somando dias. */
-    public static String somaDiasUtc(String instante, long dias) {
-        return Instant.parse(instante).atZone(ZoneOffset.UTC).toLocalDate().plusDays(dias).toString();
     }
 
     /**

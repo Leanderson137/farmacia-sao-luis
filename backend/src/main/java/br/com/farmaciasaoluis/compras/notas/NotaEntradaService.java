@@ -21,6 +21,8 @@ import br.com.farmaciasaoluis.compras.notas.dto.NotaEntradaRequest;
 import br.com.farmaciasaoluis.compras.notas.dto.NotaEntradaResponse;
 import br.com.farmaciasaoluis.compras.pedidos.PedidoCompraService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.comum.util.Datas;
 import br.com.farmaciasaoluis.comum.util.Dinheiro;
 import br.com.farmaciasaoluis.estoque.Estoque;
@@ -54,7 +56,7 @@ class NotaEntradaService {
 
     @Transactional(readOnly = true)
     NotaEntradaDetalheResponse buscar(String id) {
-        NotaEntradaResponse nota = repository.buscar(id).orElseThrow(() -> new ApiException("Recebimento não encontrado.", 404));
+        NotaEntradaResponse nota = repository.buscar(id).orElseThrow(() -> new NaoEncontradoException("Recebimento não encontrado."));
         return new NotaEntradaDetalheResponse(nota, repository.itens(id), financeiro.parcelasDaNota(id));
     }
 
@@ -80,7 +82,7 @@ class NotaEntradaService {
         if (totalCentavos < 0) throw new ApiException("O desconto não pode ser maior que o valor da nota.");
 
         FornecedorService.FornecedorAtivo fornecedor = fornecedores.ativo(dados.supplierId())
-            .orElseThrow(() -> new ApiException("Fornecedor não encontrado ou inativo.", 404));
+            .orElseThrow(() -> new NaoEncontradoException("Fornecedor não encontrado ou inativo."));
         if (dados.purchaseOrderId() != null) pedidos.travarParaReceber(dados.purchaseOrderId(), dados.supplierId());
 
         NotaEntradaEntity nota = new NotaEntradaEntity();
@@ -104,13 +106,13 @@ class NotaEntradaService {
         for (NotaEntradaRequest.Item item : dados.items()) {
             BigDecimal custoFinal = item.unitCost().multiply(BigDecimal.valueOf(totalCentavos))
                 .divide(BigDecimal.valueOf(produtosCentavos), 4, RoundingMode.HALF_UP);
-            Estoque.Received lote = estoque.receiveIntoLot(new Estoque.ReceiveIntoLot(item.productId(), item.lotNumber(),
+            Estoque.LoteRecebido lote = estoque.darEntrada(new Estoque.EntradaEmLote(item.productId(), item.lotNumber(),
                 item.manufactureDate(), item.expirationDate(), item.quantity(), custoFinal, usuario,
                 "purchase", dados.supplierId(), notaId, "goods_receipt", notaId, "NF " + dados.invoiceNumber() + " - " + fornecedor.nome()));
             NotaEntradaItemEntity linha = new NotaEntradaItemEntity();
             linha.setNota(nota);
             linha.setProdutoId(UUID.fromString(item.productId()));
-            linha.setLoteId(UUID.fromString(lote.lotId()));
+            linha.setLoteId(UUID.fromString(lote.loteId()));
             linha.setQuantidade(item.quantity());
             linha.setCustoNaNota(item.unitCost());
             linha.setCustoFinal(custoFinal);
@@ -133,10 +135,10 @@ class NotaEntradaService {
                 + ") deve ser igual ao total da nota (R$ " + Dinheiro.reais(totalCentavos) + ").");
         }
         if (totalCentavos > 0) {
-            String compras = financeiro.chartAccountId("purchases");
+            String compras = financeiro.categoriaDoSistema("purchases");
             for (int i = 0; i < parcelas.size(); i++) {
                 Parcela parcela = parcelas.get(i);
-                financeiro.insertPayable(new Financeiro.PayableInput(
+                financeiro.lancarContaPagar(new Financeiro.NovaContaPagar(
                     "NF " + dados.invoiceNumber() + " - " + fornecedor.nome() + (parcelas.size() > 1 ? " (" + (i + 1) + "/" + parcelas.size() + ")" : ""),
                     dados.supplierId(), compras, dados.invoiceNumber(), dados.issueDate(), parcela.vencimento(), parcela.valor(),
                     i + 1, parcelas.size(), notaId, null), usuario);
@@ -154,13 +156,13 @@ class NotaEntradaService {
     /** Estorna uma nota lançada por engano. Exige que os lotes ainda tenham o saldo recebido e que nada tenha sido pago. */
     @Transactional
     NotaEntradaDetalheResponse estornar(String id, EstornoRequest dados, UUID usuarioId) {
-        NotaEntradaEntity nota = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new ApiException("Recebimento não encontrado.", 404));
-        if (!"posted".equals(nota.getStatus())) throw new ApiException("Este recebimento já foi estornado.", 409);
-        if (financeiro.temParcelaPaga(id)) throw new ApiException("Há parcelas desta nota já pagas. Estorne os pagamentos antes.", 409);
+        NotaEntradaEntity nota = repository.buscarParaAlterar(UUID.fromString(id)).orElseThrow(() -> new NaoEncontradoException("Recebimento não encontrado."));
+        if (!"posted".equals(nota.getStatus())) throw new ConflitoException("Este recebimento já foi estornado.");
+        if (financeiro.temParcelaPaga(id)) throw new ConflitoException("Há parcelas desta nota já pagas. Estorne os pagamentos antes.");
         Map<String, Integer> estornadoPorProduto = new LinkedHashMap<>();
         for (NotaEntradaItemEntity item : nota.getItens()) {
-            estoque.applyStockChange(Estoque.StockChange.of(item.getLoteId().toString(), -item.getQuantidade(), "adjustment", usuarioId.toString())
-                .reason("Estorno da NF " + nota.getNumeroDaNota() + ": " + dados.reason()).ref("goods_receipt_cancel", id));
+            estoque.alterarSaldo(Estoque.AlteracaoDeSaldo.de(item.getLoteId().toString(), -item.getQuantidade(), "adjustment", usuarioId.toString())
+                .comObservacao("Estorno da NF " + nota.getNumeroDaNota() + ": " + dados.reason()).comOrigem("goods_receipt_cancel", id));
             estornadoPorProduto.merge(item.getProdutoId().toString(), item.getQuantidade(), Integer::sum);
         }
         if (nota.getPedidoId() != null) pedidos.registrarRecebimento(nota.getPedidoId().toString(), estornadoPorProduto, true);

@@ -33,7 +33,7 @@ export const PainelDoProduto = ({ id, onClose, onEdit, onChanged }: { id: string
       <aside className="stk-drawer" role="dialog" aria-modal="true" aria-label={p?.name ?? 'Produto'} tabIndex={-1} ref={panelRef}>
         <header className="stk-drawer-head">
           <div>
-            <h2>{p?.name ?? 'Carregando…'}</h2>
+            <h2>{p?.name ?? (product.error ? 'Produto' : 'Carregando…')}</h2>
             {p && (
               <p className="stk-drawer-sub">
                 {[p.activeIngredient, p.concentration, p.categoryName].filter(Boolean).join(' · ')}
@@ -51,8 +51,8 @@ export const PainelDoProduto = ({ id, onClose, onEdit, onChanged }: { id: string
           <button type="button" className="stk-close" onClick={onClose} aria-label="Fechar (Esc)"><X size={19} /></button>
         </header>
 
-        <MensagemDeErro message={product.error} />
-        {!p ? <Carregando /> : (
+        <MensagemDeErro message={product.error || movements.error} />
+        {!p ? product.loading && <Carregando /> : (
           <div className="stk-drawer-body">
             <NumerosDoProduto product={p} />
 
@@ -66,7 +66,7 @@ export const PainelDoProduto = ({ id, onClose, onEdit, onChanged }: { id: string
             </div>
 
             {tab === 'lots' && <LotesDoProduto product={p} onAction={(lot, type) => setAction({ lot, type })} />}
-            {tab === 'movements' && <MovimentacoesDoProduto movements={movements.data ?? []} loading={movements.loading} />}
+            {tab === 'movements' && <MovimentacoesDoProduto movements={movements.data} loading={movements.loading} />}
           </div>
         )}
         {action && <JanelaDoLote lot={action.lot} action={action.type} onClose={() => setAction(null)} onSaved={() => { setAction(null); reload() }} />}

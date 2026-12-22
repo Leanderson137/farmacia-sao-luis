@@ -36,7 +36,7 @@ export const FormularioDaCampanha = ({ campaign, onClose, onSaved }: {
       <button type="button" className="btn btn-outline-secondary" onClick={onClose}>Cancelar</button>
       <button type="button" className="btn btn-primary" onClick={() => void save()} disabled={action.busy}>Salvar campanha</button>
     </>}>
-      <MensagemDeErro message={action.error} />
+      <MensagemDeErro message={action.error || categories.error} />
       <div className="form-grid">
         <Campo label="Nome" className="span-2"><input className="form-control" value={form.name} onChange={(e) => set('name', e.target.value)} placeholder="Semana da saúde" /></Campo>
         <Campo label="Desconto (%)"><input className="form-control" inputMode="decimal" value={form.discountPercent} onChange={(e) => set('discountPercent', e.target.value)} /></Campo>

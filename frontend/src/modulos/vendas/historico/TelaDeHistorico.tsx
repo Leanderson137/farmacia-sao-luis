@@ -49,7 +49,7 @@ export const TelaDeHistorico = () => {
       </BarraDeFiltros>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : rows.length === 0 ? <Vazio>Nenhuma venda no período.</Vazio> : (
+        {!data ? loading && <Carregando /> : rows.length === 0 ? <Vazio>Nenhuma venda no período.</Vazio> : (
           <Tabela>
             <thead><tr><th>Venda</th><th>Data</th><th>Cliente</th><th>Pagamento</th><th>Situação</th><th>NFC-e</th><th className="num">Total</th><th className="num">Lucro bruto</th></tr></thead>
             <tbody>

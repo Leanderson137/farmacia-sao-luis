@@ -23,7 +23,7 @@ export const AbaAuditoria = () => {
       </BarraDeFiltros>
       <MensagemDeErro message={error} />
       <Cartao flush>
-        {loading && !data ? <Carregando /> : (data ?? []).length === 0 ? <Vazio>Nenhum registro no período.</Vazio> : (
+        {!data ? loading && <Carregando /> : data.length === 0 ? <Vazio>Nenhum registro no período.</Vazio> : (
           <Tabela>
             <thead><tr><th>Data</th><th>Ação</th><th>Área</th><th>Detalhes</th></tr></thead>
             <tbody>

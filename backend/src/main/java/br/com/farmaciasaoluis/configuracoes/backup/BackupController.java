@@ -33,10 +33,12 @@ import jakarta.validation.Valid;
 class BackupController {
 
     private final BackupService backup;
+    private final RestauracaoService restauracao;
     private final Operador operador;
 
-    BackupController(BackupService backup, Operador operador) {
+    BackupController(BackupService backup, RestauracaoService restauracao, Operador operador) {
         this.backup = backup;
+        this.restauracao = restauracao;
         this.operador = operador;
     }
 
@@ -74,7 +76,7 @@ class BackupController {
 
     @PostMapping("/{nome}/restore")
     MensagemResponse restaurar(@PathVariable String nome, @Valid @RequestBody RestauracaoRequest dados) {
-        return backup.restaurar(nome, dados);
+        return restauracao.restaurar(nome, dados);
     }
 
     @DeleteMapping("/{nome}")

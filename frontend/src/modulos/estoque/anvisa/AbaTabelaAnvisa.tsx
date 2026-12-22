@@ -33,7 +33,7 @@ export const AbaTabelaAnvisa = () => {
     () => query.length < MINIMO_DE_LETRAS ? Promise.resolve(null) : catalogoApi.pesquisar(query), [query])
 
   const prices = status.data?.cmedPrices
-  if (status.loading && !status.data) return <Carregando />
+  if (!status.data) return status.loading ? <Carregando /> : <MensagemDeErro message={status.error} />
 
   if (!prices) {
     return (
@@ -56,7 +56,7 @@ export const AbaTabelaAnvisa = () => {
           <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Nome, princípio ativo, laboratório ou código de barras" aria-label="Pesquisar na tabela" autoFocus />
         </label>
       </div>
-      <MensagemDeErro message={error} />
+      <MensagemDeErro message={error || categories.error} />
       {term.trim().length < MINIMO_DE_LETRAS ? (
         <Vazio>Digite pelo menos 3 letras ou bipe um código de barras.</Vazio>
       ) : !results ? (loading || query !== term.trim() ? <Carregando /> : null) : results.length === 0 ? (

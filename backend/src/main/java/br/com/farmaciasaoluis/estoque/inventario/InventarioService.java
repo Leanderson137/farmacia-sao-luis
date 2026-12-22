@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.farmaciasaoluis.auditoria.AuditoriaService;
 import br.com.farmaciasaoluis.comum.erro.ApiException;
+import br.com.farmaciasaoluis.comum.erro.ConflitoException;
+import br.com.farmaciasaoluis.comum.erro.NaoEncontradoException;
 import br.com.farmaciasaoluis.estoque.Estoque;
 import br.com.farmaciasaoluis.estoque.inventario.dto.ContagemRequest;
 import br.com.farmaciasaoluis.estoque.inventario.dto.EncerramentoRequest;
@@ -39,7 +41,7 @@ class InventarioService {
 
     @Transactional(readOnly = true)
     InventarioDetalheResponse buscar(String id) {
-        InventarioResponse inventario = repository.buscar(id).orElseThrow(() -> new ApiException("Inventário não encontrado.", 404));
+        InventarioResponse inventario = repository.buscar(id).orElseThrow(() -> new NaoEncontradoException("Inventário não encontrado."));
         return new InventarioDetalheResponse(inventario, repository.itens(id));
     }
 
@@ -47,7 +49,7 @@ class InventarioService {
     @Transactional
     InventarioDetalheResponse abrir(InventarioRequest dados, UUID usuarioId) {
         if (repository.existsByStatus("open")) {
-            throw new ApiException("Já existe um inventário aberto. Feche ou cancele antes de abrir outro.", 409);
+            throw new ConflitoException("Já existe um inventário aberto. Feche ou cancele antes de abrir outro.");
         }
         InventarioEntity inventario = new InventarioEntity();
         inventario.setDescricao(dados.description());
@@ -92,11 +94,11 @@ class InventarioService {
         if (zerarNaoContados) repository.zerarNaoContados(inventario.getId());
         List<InventarioRepository.Diferenca> diferencas = repository.diferencas(inventario.getId());
         for (InventarioRepository.Diferenca item : diferencas) {
-            int saldo = estoque.lockLot(item.lotId()).quantity();
+            int saldo = estoque.travarLote(item.lotId()).quantidade();
             long ajuste = Math.max(item.difference(), -saldo);
             if (ajuste == 0) continue;
-            estoque.applyStockChange(Estoque.StockChange.of(item.lotId(), ajuste, "inventory", usuarioId.toString())
-                .reason("Inventário #" + inventario.getNumero()).ref("inventory_count", id));
+            estoque.alterarSaldo(Estoque.AlteracaoDeSaldo.de(item.lotId(), ajuste, "inventory", usuarioId.toString())
+                .comObservacao("Inventário #" + inventario.getNumero()).comOrigem("inventory_count", id));
         }
         inventario.setStatus("closed");
         inventario.setEncerradoPor(usuarioId);
@@ -113,7 +115,7 @@ class InventarioService {
     InventarioDetalheResponse cancelar(String id, UUID usuarioId) {
         InventarioEntity inventario = repository.buscarParaAlterar(UUID.fromString(id))
             .filter(i -> "open".equals(i.getStatus()))
-            .orElseThrow(() -> new ApiException("Só é possível cancelar inventários abertos.", 409));
+            .orElseThrow(() -> new ConflitoException("Só é possível cancelar inventários abertos."));
         inventario.setStatus("cancelled");
         inventario.setEncerradoPor(usuarioId);
         inventario.setEncerradoEm(OffsetDateTime.now());
@@ -125,8 +127,8 @@ class InventarioService {
     /** O inventário travado, se ainda estiver aberto. */
     private InventarioEntity aberto(String id) {
         InventarioEntity inventario = repository.buscarParaAlterar(UUID.fromString(id))
-            .orElseThrow(() -> new ApiException("Inventário não encontrado.", 404));
-        if (!"open".equals(inventario.getStatus())) throw new ApiException("Este inventário já foi encerrado.", 409);
+            .orElseThrow(() -> new NaoEncontradoException("Inventário não encontrado."));
+        if (!"open".equals(inventario.getStatus())) throw new ConflitoException("Este inventário já foi encerrado.");
         return inventario;
     }
 }

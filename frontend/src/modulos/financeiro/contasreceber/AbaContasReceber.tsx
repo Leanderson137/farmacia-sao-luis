@@ -27,6 +27,7 @@ export const AbaContasReceber = ({ accounts, chart, onChanged }: { accounts: Con
   const action = useAcao()
 
   const isClosed = bucket === 'done' || bucket === 'cancelled'
+  const shown = isClosed ? closed : pending
   const rows = (isClosed ? closed.data ?? [] : (pending.data ?? []).filter((r) => bucket === 'open' || prazoDaConta(r) === bucket))
     .filter((r) => !method || r.method === method)
     .sort((a, b) => isClosed ? b.dueDate.localeCompare(a.dueDate) : a.dueDate.localeCompare(b.dueDate))
@@ -82,7 +83,7 @@ export const AbaContasReceber = ({ accounts, chart, onChanged }: { accounts: Con
             Selecionar todos desta lista
           </label>
         )}
-        {(isClosed ? closed.loading && !closed.data : pending.loading && !pending.data) ? <Carregando /> : rows.length === 0 ? <Vazio>Nada a receber aqui.</Vazio> : rows.map((row) => {
+        {!shown.data ? shown.loading && <Carregando /> : rows.length === 0 ? <Vazio>Nada a receber aqui.</Vazio> : rows.map((row) => {
           const open = ['open', 'partial'].includes(row.status)
           return (
             <div key={row.id} className={`fin-row has-check${selected[row.id] ? ' picked' : ''}`}>

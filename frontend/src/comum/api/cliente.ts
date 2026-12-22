@@ -1,4 +1,5 @@
 import type { Caminho, Corpo, Filtro, Metodo, QualquerRota, Resposta, Rota } from '@/comum/api/contrato'
+import { Aviso } from '@/comum/utils/erros'
 
 // No desenvolvimento (npm run dev) as telas ficam na porta 5174 e a API na 5000.
 // Depois do build o Spring Boot serve as telas e a API no mesmo endereço, então basta "/api".
@@ -7,7 +8,7 @@ const ENDERECO_DA_API = process.env.NEXT_PUBLIC_API_URL
   || (process.env.NODE_ENV === 'development' ? 'http://localhost:5000/api' : '/api')
 
 /** Erro respondido pela API: a mensagem já vem pronta para mostrar na tela. */
-export class ErroDaApi extends Error {
+export class ErroDaApi extends Aviso {
   constructor(mensagem: string, readonly status: number) {
     super(mensagem)
     this.name = 'ErroDaApi'
@@ -34,20 +35,37 @@ export const endereco = (rota: QualquerRota, opcoes: { caminho?: object; filtro?
   return `${ENDERECO_DA_API}${url}${texto ? `?${texto}` : ''}`
 }
 
+/** Uma consulta que passa disto travou. Gravações não têm limite: podem ter sido feitas, e desistir convidaria a repetir. */
+const ESPERA_DA_CONSULTA = 60_000
+
+/** Por que a chamada nem chegou a ter resposta. */
+const semResposta = (metodo: Metodo, erro: unknown): Aviso => {
+  if (erro instanceof DOMException && erro.name === 'TimeoutError') return new Aviso('O servidor demorou demais para responder. Tente de novo.')
+  return new Aviso('Não foi possível falar com o servidor. Verifique se o sistema está ligado'
+    + (metodo === 'get' ? '.' : ' e, antes de repetir, confira se o registro já foi feito.'))
+}
+
 /** Faz a chamada. O sistema não tem login, então nenhuma credencial é enviada. */
 const chamar = async <T>(metodo: Metodo, url: string, corpo?: BodyInit, tipo = 'application/json'): Promise<T> => {
   let resposta: Response
   try {
-    resposta = await fetch(url, { method: metodo.toUpperCase(), body: corpo, headers: { 'Content-Type': tipo } })
-  } catch {
-    throw new Error('Não foi possível falar com o servidor. Verifique se o sistema está ligado.')
+    resposta = await fetch(url, {
+      method: metodo.toUpperCase(), body: corpo, headers: { 'Content-Type': tipo },
+      signal: metodo === 'get' ? AbortSignal.timeout(ESPERA_DA_CONSULTA) : undefined
+    })
+  } catch (erro) {
+    throw semResposta(metodo, erro)
   }
   if (!resposta.ok) {
     const erro = await resposta.json().catch(() => null) as { message?: string } | null
     throw new ErroDaApi(erro?.message || 'Erro ao se comunicar com o servidor.', resposta.status)
   }
   if (resposta.status === 204) return undefined as T
-  return resposta.json() as Promise<T>
+  try {
+    return await resposta.json() as T
+  } catch {
+    throw new Aviso('O servidor respondeu algo que esta tela não entende. Recarregue a página.')
+  }
 }
 
 /**

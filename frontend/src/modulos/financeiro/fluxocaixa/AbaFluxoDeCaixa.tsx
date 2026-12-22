@@ -24,7 +24,7 @@ export const AbaFluxoDeCaixa = () => {
         <p className="stk-lead">Os últimos 7 dias mostram o que já aconteceu; daqui para frente, o que está previsto.</p>
       </div>
       <MensagemDeErro message={error} />
-      {loading && !data ? <Carregando /> : data && (
+      {!data ? loading && <Carregando /> : (
         <>
           <section className="fin-summary">
             <div><span className="fin-label">Saldo há 7 dias</span><ValorGrande value={data.openingBalance} /></div>

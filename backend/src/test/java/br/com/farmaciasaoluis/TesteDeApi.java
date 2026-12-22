@@ -5,7 +5,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -16,6 +15,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 
+import br.com.farmaciasaoluis.comum.util.Datas;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -112,7 +112,7 @@ public abstract class TesteDeApi {
     // ------------------------------------------------------------------ dados
 
     protected static String day(int offset) {
-        return LocalDate.now(ZoneOffset.UTC).plusDays(offset).toString();
+        return LocalDate.now(Datas.FUSO).plusDays(offset).toString();
     }
 
     protected static JsonNode find(JsonNode array, Predicate<JsonNode> test) {
